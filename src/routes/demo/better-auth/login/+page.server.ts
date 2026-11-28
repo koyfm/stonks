@@ -1,8 +1,7 @@
-import { fail, redirect } from '@sveltejs/kit';
-import type { Actions } from './$types';
-import type { PageServerLoad } from './$types';
 import { auth } from '#lib/server/auth.ts';
+import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
+import type { Actions, PageServerLoad } from './$types';
 
 const parseEntry = (input: FormDataEntryValue | null): string =>
 	input instanceof File ? input.name : (input ?? '');
