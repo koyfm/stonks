@@ -1,7 +1,7 @@
 import { createProfile } from '#lib/server/accounts.ts';
 import { db } from '#lib/server/db/index.ts';
 import { building } from '$app/env';
-import { BETTER_AUTH_SECRET, ORIGIN } from '$app/env/private';
+import { AUTH_RATE_LIMIT, BETTER_AUTH_SECRET, ORIGIN } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { betterAuth } from 'better-auth/minimal';
@@ -12,6 +12,7 @@ export const auth = betterAuth({
 	secret: building ? crypto.randomUUID().repeat(2) : BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'sqlite' }),
 	emailAndPassword: { enabled: true },
+	rateLimit: { enabled: AUTH_RATE_LIMIT },
 	databaseHooks: {
 		user: {
 			create: {

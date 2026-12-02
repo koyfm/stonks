@@ -20,5 +20,10 @@ export const variables = defineEnvVars({
 		description:
 			'Secret used to sign tokens. For production use 32 characters generated with high entropy. See [Better Auth installation](https://www.better-auth.com/docs/installation).',
 		schema: required('BETTER_AUTH_SECRET')
+	},
+	AUTH_RATE_LIMIT: {
+		description:
+			'Set to `off` to disable rate limiting of logins and sign-ups, e.g. for e2e tests.',
+		schema: (value: string | undefined) => value !== 'off'
 	}
 });
