@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { setRole } from './db.ts';
 
 export const PASSWORD = 'correct horse battery';
@@ -12,12 +12,33 @@ export interface User {
 
 type Role = 'user' | 'resolver' | 'admin';
 
-export const test = base.extend<{ user: (name: string, role?: Role) => Promise<User> }>({
-	user: async ({ browser, baseURL }, use) => {
+export const test = base.extend<{
+	blockInternet: (context: BrowserContext) => Promise<unknown>;
+	user: (name: string, role?: Role) => Promise<User>;
+}>({
+	blockInternet: async ({ baseURL }, use) => {
+		const { origin } = new URL(baseURL!);
+		const external: string[] = [];
+		await use((context) =>
+			context.route('**', (route) => {
+				const url = route.request().url();
+				if (new URL(url).origin === origin) return route.continue();
+				external.push(url);
+				return route.abort('internetdisconnected');
+			})
+		);
+		expect(external, 'the app must not load anything from the internet').toEqual([]);
+	},
+	context: async ({ context, blockInternet }, use) => {
+		await blockInternet(context);
+		await use(context);
+	},
+	user: async ({ browser, baseURL, blockInternet }, use) => {
 		const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
 		await use(async (name, role = 'user') => {
 			const context = await browser.newContext();
 			contexts.push(context);
+			await blockInternet(context);
 			const email = `${name.toLowerCase()}-${crypto.randomUUID()}@example.com`;
 			const response = await context.request.post('/api/auth/sign-up/email', {
 				data: { name, email, password: PASSWORD },

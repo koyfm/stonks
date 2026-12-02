@@ -13,6 +13,7 @@ export const auth = betterAuth({
 	database: drizzleAdapter(db, { provider: 'sqlite' }),
 	emailAndPassword: { enabled: true },
 	rateLimit: { enabled: AUTH_RATE_LIMIT },
+	telemetry: { enabled: false },
 	databaseHooks: {
 		user: {
 			create: {
