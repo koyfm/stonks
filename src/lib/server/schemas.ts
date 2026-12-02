@@ -1,5 +1,30 @@
 import * as v from 'valibot';
 
+const int = (name: string) =>
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty(`Enter ${name}`),
+		v.toNumber(`${name} must be a number`),
+		v.integer(`${name} must be a whole number`)
+	);
+
+const outcome = v.picklist(['yes', 'no'], 'Choose Yes or No');
+
+export const OrderForm = v.intersect([
+	v.object({ outcome, side: v.picklist(['buy', 'sell'], 'Choose buy or sell') }),
+	v.variant('type', [
+		v.object({
+			type: v.literal('limit'),
+			price: int('a price'),
+			shares: int('a number of shares')
+		}),
+		v.object({ type: v.literal('market'), amount: int('an amount') })
+	])
+]);
+
+export const CancelForm = v.object({ orderId: int('an order') });
+
 export const MarketForm = v.object({
 	question: v.pipe(v.string(), v.trim()),
 	rules: v.pipe(v.string(), v.trim()),

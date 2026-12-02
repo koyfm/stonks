@@ -1,11 +1,28 @@
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray } from 'drizzle-orm';
 import { UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
-import { market } from '../db/market.schema.ts';
+import { market, order, position, trade } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
+import { chance, depth, type BookOrder } from './book.ts';
+
+function openOrdersByMarket(db: Db, marketIds: string[]) {
+	const byMarket = new Map<string, BookOrder[]>();
+	if (marketIds.length === 0) return byMarket;
+	const rows = db
+		.select()
+		.from(order)
+		.where(and(inArray(order.marketId, marketIds), eq(order.status, 'open')))
+		.all();
+	for (const o of rows) {
+		const list = byMarket.get(o.marketId) ?? [];
+		list.push(o);
+		byMarket.set(o.marketId, list);
+	}
+	return byMarket;
+}
 
 export function listMarkets(db: Db, filter: 'active' | 'resolved') {
-	return db
+	const rows = db
 		.select()
 		.from(market)
 		.where(
@@ -17,8 +34,12 @@ export function listMarkets(db: Db, filter: 'active' | 'resolved') {
 			filter === 'resolved' ? desc(market.resolvedAt) : desc(market.volume),
 			desc(market.createdAt)
 		)
-		.all()
-		.map((m) => ({ ...m, chance: 50 }));
+		.all();
+	const books = openOrdersByMarket(
+		db,
+		rows.map((m) => m.id)
+	);
+	return rows.map((m) => ({ ...m, chance: chance(books.get(m.id) ?? [], m.lastPrice) }));
 }
 
 function slugify(text: string) {
@@ -58,7 +79,7 @@ export function createMarket(
 	return id;
 }
 
-export function getMarketPage(db: Db, id: string) {
+export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 	const row = db
 		.select({ market, creatorName: user.name })
 		.from(market)
@@ -66,5 +87,50 @@ export function getMarketPage(db: Db, id: string) {
 		.where(eq(market.id, id))
 		.get();
 	if (!row) return null;
-	return { market: row.market, creatorName: row.creatorName, chance: 50 };
+
+	const book = openOrdersByMarket(db, [id]).get(id) ?? [];
+
+	const trades = db
+		.select({
+			yesPrice: trade.yesPrice,
+			shares: trade.shares,
+			createdAt: trade.createdAt,
+			side: order.side,
+			outcome: order.outcome,
+			name: user.name
+		})
+		.from(trade)
+		.innerJoin(order, eq(order.id, trade.takerOrderId))
+		.innerJoin(user, eq(user.id, order.userId))
+		.where(eq(trade.marketId, id))
+		.orderBy(desc(trade.id))
+		.limit(20)
+		.all();
+
+	const mine = userId
+		? {
+				positions: db
+					.select()
+					.from(position)
+					.where(
+						and(eq(position.marketId, id), eq(position.userId, userId), gt(position.shares, 0))
+					)
+					.all(),
+				orders: db
+					.select()
+					.from(order)
+					.where(and(eq(order.marketId, id), eq(order.userId, userId), eq(order.status, 'open')))
+					.orderBy(desc(order.id))
+					.all()
+			}
+		: { positions: [], orders: [] };
+
+	return {
+		market: row.market,
+		creatorName: row.creatorName,
+		chance: chance(book, row.market.lastPrice),
+		book: { yes: depth(book, 'yes'), no: depth(book, 'no') },
+		trades,
+		...mine
+	};
 }
