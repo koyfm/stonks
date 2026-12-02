@@ -1,54 +1,47 @@
-# sv
+# Stonks
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A self-hosted prediction market for you and your friends, played with free credits instead of money.
 
-## Creating a project
+## Running
 
-If you're seeing this, you've probably already done this step. Congrats!
+Configuration is read from the environment at startup (see [`.env.example`](.env.example)):
 
-```sh
-# create a new project
-npx sv create my-app
-```
+| Variable             | Description                                                     |
+| -------------------- | --------------------------------------------------------------- |
+| `DATABASE_URL`       | Path to the SQLite database file. Migrations run automatically. |
+| `ORIGIN`             | Public URL of the app, e.g. `https://stonks.example.com`.       |
+| `BETTER_AUTH_SECRET` | Random secret, e.g. from `openssl rand -base64 32`.             |
+| `AUTH_RATE_LIMIT`    | Optional. Set to `off` to disable login rate limiting.          |
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@1.7.1 create --template minimal --types ts --add prettier eslint vitest="usages:unit" playwright="demo:yes" tailwindcss="plugins:forms" sveltekit-adapter="adapter:node" drizzle="database:sqlite+sqlite:better-sqlite3" better-auth="demo:password" --install npm ./
-```
-
-## Adding features
-
-Add features to your project with `sv add`:
+With Nix:
 
 ```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
-
-```sh
-npx sv add tailwindcss
+nix build
+DATABASE_URL=/var/lib/stonks/stonks.db ORIGIN=http://localhost:3000 BETTER_AUTH_SECRET=... ./result/bin/stonks
 ```
 
 ## Developing
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
 ```sh
+nix develop
+cp .env.example .env
+npm install
+npm run db:seed      # optional demo data
 npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
 ```
 
-## Building
+### Tests
 
-To create a production version of your app:
+The e2e tests run against a temporary database. The `user` fixture in [`e2e/fixtures.ts`](e2e/fixtures.ts) signs up a fresh, logged-in user with any role in one line, and [`e2e/db.ts`](e2e/db.ts) can move time along (close a market, expire a proposal) so multi-user flows run in seconds:
 
-```sh
-npm run build
+```ts
+test('example', async ({ user }) => {
+	const alice = await user('Alice');
+	const bob = await user('Bob', 'resolver');
+	const id = await createMarket(alice.page, 'Will it work?');
+	closeMarket(id);
+	await bob.page.goto(`/market/${id}`);
+});
 ```
 
-You can preview the production build with `npm run preview`.
+To watch a run: `E2E_SLOWMO=1000 npm run test:e2e -- --headed --workers=1`. After a failure, `npx playwright show-report` opens the report, with a screenshot and a step-by-step trace of each failed test.
