@@ -7,7 +7,8 @@
 		open: { label: 'Live', color: 'text-yes' },
 		proposed: { label: 'Resolution proposed', color: 'text-accent' },
 		disputed: { label: 'Disputed', color: 'text-warn' },
-		resolved: { label: 'Resolved', color: 'text-muted' }
+		resolved: { label: 'Resolved', color: 'text-muted' },
+		cancelled: { label: 'Cancelled', color: 'text-muted' }
 	};
 
 	const live = $derived(status === 'open' && !closed);

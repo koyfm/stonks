@@ -49,7 +49,8 @@ export const ledgerKinds = [
 	'payout',
 	'bond_hold',
 	'bond_return',
-	'bond_reward'
+	'bond_reward',
+	'refund'
 ] as const;
 export type LedgerKind = (typeof ledgerKinds)[number];
 
@@ -66,7 +67,7 @@ export const ledger = sqliteTable(
 	(t) => [index('ledger_user_idx').on(t.userId, t.createdAt)]
 );
 
-export const marketStatuses = ['open', 'proposed', 'disputed', 'resolved'] as const;
+export const marketStatuses = ['open', 'proposed', 'disputed', 'resolved', 'cancelled'] as const;
 export type MarketStatus = (typeof marketStatuses)[number];
 
 export const market = sqliteTable(

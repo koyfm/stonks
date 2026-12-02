@@ -4,6 +4,7 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { date, percent, volume } from '#lib/format.ts';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
+	import AdminPanel from './AdminPanel.svelte';
 	import OrderBook from './OrderBook.svelte';
 	import ResolutionPanel from './ResolutionPanel.svelte';
 	import RecentTrades from './RecentTrades.svelte';
@@ -48,7 +49,9 @@
 			</div>
 		</header>
 
-		{#if m.status === 'resolved'}
+		{#if m.status === 'cancelled'}
+			<div class="text-3xl font-bold text-muted">Cancelled</div>
+		{:else if m.status === 'resolved'}
 			<div class="text-3xl font-bold">Resolved <OutcomeTag outcome={m.outcome!} /></div>
 		{:else}
 			<div class="flex items-baseline gap-2">
@@ -86,8 +89,19 @@
 					result={form?.action === 'order' ? form : null}
 				/>
 			{/key}
+		{:else if m.status === 'cancelled'}
+			<section class="card p-4 text-sm text-muted">
+				An admin cancelled this market. Open orders were released and everyone got back what they
+				paid for their shares.
+			</section>
 		{:else}
 			{@render resolutionPanel()}
+		{/if}
+		{#if data.isAdmin}
+			<AdminPanel
+				status={m.status}
+				message={form?.action === 'admin' && 'message' in form ? (form.message ?? null) : null}
+			/>
 		{/if}
 	</aside>
 </div>

@@ -30,7 +30,7 @@ export function listMarkets(db: Db, filter: 'active' | 'resolved') {
 		.from(market)
 		.where(
 			filter === 'resolved'
-				? eq(market.status, 'resolved')
+				? inArray(market.status, ['resolved', 'cancelled'])
 				: inArray(market.status, ['open', 'proposed', 'disputed'])
 		)
 		.orderBy(

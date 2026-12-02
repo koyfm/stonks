@@ -26,7 +26,8 @@
 		payout: 'Winnings',
 		bond_hold: 'Resolution bond',
 		bond_return: 'Bond returned',
-		bond_reward: 'Dispute reward'
+		bond_reward: 'Dispute reward',
+		refund: 'Market cancelled'
 	};
 </script>
 

@@ -24,7 +24,7 @@
 		now: Date;
 	} = $props();
 
-	const ended = $derived(market.status === 'resolved');
+	const ended = $derived(market.status === 'resolved' || market.status === 'cancelled');
 </script>
 
 <article
@@ -52,6 +52,10 @@
 				]}
 			>
 				Resolved {outcomeLabel(market.outcome!)}
+			</div>
+		{:else if market.status === 'cancelled'}
+			<div class="rounded-lg bg-subtle py-2.5 text-center text-sm font-semibold text-muted">
+				Cancelled
 			</div>
 		{:else if market.status === 'open' && now < market.closesAt}
 			<div class="grid grid-cols-2 gap-2">

@@ -1,5 +1,6 @@
 import { db } from '#lib/server/db/index.ts';
 import { attempt, formValues, parse, requireUser } from '#lib/server/forms.ts';
+import { cancelMarket, deleteMarket } from '#lib/server/markets/admin.ts';
 import { getMarketPage } from '#lib/server/markets/queries.ts';
 import {
 	canDecide,
@@ -9,7 +10,7 @@ import {
 } from '#lib/server/markets/resolution.ts';
 import { availableShares, cancelOrder, placeOrder } from '#lib/server/markets/trading.ts';
 import { CancelForm, OrderForm, OutcomeForm } from '#lib/server/schemas.ts';
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, locals }) => {
@@ -20,6 +21,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	return {
 		...page,
 		now: new Date(),
+		isAdmin: profile?.role === 'admin',
 		available:
 			user && page.market.status === 'open'
 				? {
@@ -69,6 +71,20 @@ export const actions: Actions = {
 		return attempt('dispute', () =>
 			disputeResolution(db, { marketId: event.params.id, userId: user.id }, new Date())
 		);
+	},
+	cancelMarket: (event) => {
+		const { user } = requireUser(event);
+		return attempt('admin', () =>
+			cancelMarket(db, { marketId: event.params.id, userId: user.id }, new Date())
+		);
+	},
+	deleteMarket: (event) => {
+		const { user } = requireUser(event);
+		const result = attempt('admin', () =>
+			deleteMarket(db, { marketId: event.params.id, userId: user.id })
+		);
+		if ('status' in result) return result;
+		redirect(303, '/');
 	},
 	decide: async (event) => {
 		const { user } = requireUser(event);
