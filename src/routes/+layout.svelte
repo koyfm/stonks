@@ -51,13 +51,26 @@
 				{#if data.account.role !== 'user'}
 					<a href={resolve('/(app)/disputes')} class="btn-ghost hidden md:inline-flex">Disputes</a>
 				{/if}
-				<div class="hidden px-3 py-1 text-center leading-tight sm:block">
+				<a
+					href={resolve('/(app)/portfolio')}
+					class="hidden rounded-lg px-3 py-1 text-center leading-tight hover:bg-subtle lg:block"
+				>
+					<span class="block text-xs text-muted">Portfolio</span>
+					<span class="text-sm font-semibold text-yes">
+						<Gem class="size-4" />
+						{credits(data.account.portfolio)}
+					</span>
+				</a>
+				<a
+					href={resolve('/(app)/portfolio')}
+					class="hidden rounded-lg px-3 py-1 text-center leading-tight hover:bg-subtle sm:block"
+				>
 					<span class="block text-xs text-muted">Credits</span>
 					<span class="text-sm font-semibold text-yes">
 						<Gem class="size-4" />
 						{credits(data.account.balance)}
 					</span>
-				</div>
+				</a>
 				{#if data.account.canClaim}
 					<form method="post" action="/claim" use:enhance>
 						<button class="btn-primary">

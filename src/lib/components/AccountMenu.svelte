@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Rep from './Rep.svelte';
-	import { LogOut, Scale, SquarePlus } from '@lucide/svelte';
+	import { Briefcase, LogOut, Scale, SquarePlus } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { DropdownMenu } from 'bits-ui';
 
@@ -35,6 +35,13 @@
 				</div>
 			</div>
 			<div class="pt-1.5">
+				<DropdownMenu.Item class="menu-item">
+					{#snippet child({ props })}
+						<a href={resolve('/(app)/portfolio')} {...props}>
+							<Briefcase class="size-4" /> Portfolio
+						</a>
+					{/snippet}
+				</DropdownMenu.Item>
 				<DropdownMenu.Item class="menu-item md:hidden">
 					{#snippet child({ props })}
 						<a href={resolve('/(app)/create')} {...props}>

@@ -1,8 +1,9 @@
-import { and, desc, eq, gt, inArray } from 'drizzle-orm';
+import { outcomePrice } from '#lib/outcome.ts';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
-import { market, order, position, resolution, trade } from '../db/market.schema.ts';
+import { ledger, market, order, position, resolution, trade } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
 import { chance, depth, type BookOrder } from './book.ts';
 import { disputeDeadline } from './resolution.ts';
@@ -160,6 +161,69 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 			: null,
 		trades,
 		...mine
+	};
+}
+
+function openPositions(db: Db, userId: string) {
+	const rows = db
+		.select({ position, market })
+		.from(position)
+		.innerJoin(market, eq(market.id, position.marketId))
+		.where(
+			and(
+				eq(position.userId, userId),
+				gt(position.shares, 0),
+				inArray(market.status, ['open', 'proposed', 'disputed'])
+			)
+		)
+		.all();
+	const books = openOrdersByMarket(db, [...new Set(rows.map((p) => p.market.id))]);
+	return rows.map(({ position: p, market: m }) => {
+		const yes = chance(books.get(m.id) ?? [], m.lastPrice);
+		const price = outcomePrice(p.outcome, yes);
+		return { ...p, market: m, price, value: Math.round(p.shares * price) };
+	});
+}
+
+function heldCredits(db: Db, userId: string) {
+	return (
+		db
+			.select({ total: sql<number>`coalesce(sum(${order.remaining} * ${order.price}), 0)` })
+			.from(order)
+			.where(and(eq(order.userId, userId), eq(order.status, 'open'), eq(order.side, 'buy')))
+			.get()?.total ?? 0
+	);
+}
+
+export function portfolioValue(db: Db, userId: string, balance: number) {
+	return (
+		balance +
+		heldCredits(db, userId) +
+		openPositions(db, userId).reduce((sum, p) => sum + p.value, 0)
+	);
+}
+
+export function getPortfolio(db: Db, userId: string) {
+	return {
+		held: heldCredits(db, userId),
+		positions: openPositions(db, userId),
+		orders: db
+			.select({ order, question: market.question })
+			.from(order)
+			.innerJoin(market, eq(market.id, order.marketId))
+			.where(and(eq(order.userId, userId), eq(order.status, 'open')))
+			.orderBy(desc(order.id))
+			.all()
+			.map((o) => ({ ...o.order, question: o.question })),
+		activity: db
+			.select({ entry: ledger, question: market.question })
+			.from(ledger)
+			.leftJoin(market, eq(market.id, ledger.marketId))
+			.where(eq(ledger.userId, userId))
+			.orderBy(desc(ledger.id))
+			.limit(50)
+			.all()
+			.map((e) => ({ ...e.entry, question: e.question }))
 	};
 }
 
