@@ -5,6 +5,7 @@
 	import { date, percent, volume } from '#lib/format.ts';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
 	import OrderBook from './OrderBook.svelte';
+	import ResolutionPanel from './ResolutionPanel.svelte';
 	import RecentTrades from './RecentTrades.svelte';
 	import TradePanel from './TradePanel.svelte';
 	import YourActivity from './YourActivity.svelte';
@@ -20,6 +21,17 @@
 <svelte:head>
 	<title>{m.question} · Stonks</title>
 </svelte:head>
+
+{#snippet resolutionPanel()}
+	<ResolutionPanel
+		market={m}
+		resolution={data.resolution}
+		now={data.now}
+		userId={account?.id ?? null}
+		canDecide={data.canDecide}
+		result={form}
+	/>
+{/snippet}
 
 <div class="grid gap-8 lg:grid-cols-[1fr_22rem]">
 	<div class="min-w-0 space-y-6">
@@ -54,6 +66,10 @@
 			<p class="mt-2 text-sm leading-relaxed whitespace-pre-line text-muted">{m.rules}</p>
 		</section>
 
+		{#if tradable}
+			{@render resolutionPanel()}
+		{/if}
+
 		<RecentTrades trades={data.trades} />
 	</div>
 
@@ -70,6 +86,8 @@
 					result={form?.action === 'order' ? form : null}
 				/>
 			{/key}
+		{:else}
+			{@render resolutionPanel()}
 		{/if}
 	</aside>
 </div>

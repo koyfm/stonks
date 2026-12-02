@@ -1,8 +1,14 @@
 import { db } from '#lib/server/db/index.ts';
 import { attempt, formValues, parse, requireUser } from '#lib/server/forms.ts';
 import { getMarketPage } from '#lib/server/markets/queries.ts';
+import {
+	canDecide,
+	decideDispute,
+	disputeResolution,
+	proposeResolution
+} from '#lib/server/markets/resolution.ts';
 import { availableShares, cancelOrder, placeOrder } from '#lib/server/markets/trading.ts';
-import { CancelForm, OrderForm } from '#lib/server/schemas.ts';
+import { CancelForm, OrderForm, OutcomeForm } from '#lib/server/schemas.ts';
 import { error } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -10,7 +16,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	const page = getMarketPage(db, params.id, locals.user?.id);
 	if (!page) error(404, 'Market not found');
 
-	const { user } = locals;
+	const { user, profile } = locals;
 	return {
 		...page,
 		now: new Date(),
@@ -20,7 +26,13 @@ export const load: PageServerLoad = ({ params, locals }) => {
 						yes: availableShares(db, params.id, user.id, 'yes'),
 						no: availableShares(db, params.id, user.id, 'no')
 					}
-				: { yes: 0, no: 0 }
+				: { yes: 0, no: 0 },
+		canDecide: Boolean(
+			user &&
+			profile &&
+			page.resolution?.status === 'disputed' &&
+			canDecide(profile.role, user.id, page.resolution, page.market)
+		)
 	};
 };
 
@@ -40,5 +52,33 @@ export const actions: Actions = {
 		const { user } = requireUser(event);
 		const values = await formValues(event.request);
 		return attempt('cancel', () => cancelOrder(db, user.id, parse(CancelForm, values).orderId));
+	},
+	propose: async (event) => {
+		const { user } = requireUser(event);
+		const values = await formValues(event.request);
+		return attempt('propose', () =>
+			proposeResolution(
+				db,
+				{ ...parse(OutcomeForm, values), marketId: event.params.id, userId: user.id },
+				new Date()
+			)
+		);
+	},
+	dispute: (event) => {
+		const { user } = requireUser(event);
+		return attempt('dispute', () =>
+			disputeResolution(db, { marketId: event.params.id, userId: user.id }, new Date())
+		);
+	},
+	decide: async (event) => {
+		const { user } = requireUser(event);
+		const values = await formValues(event.request);
+		return attempt('decide', () =>
+			decideDispute(
+				db,
+				{ ...parse(OutcomeForm, values), marketId: event.params.id, userId: user.id },
+				new Date()
+			)
+		);
 	}
 };

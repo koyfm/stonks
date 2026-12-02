@@ -1,9 +1,11 @@
 import { and, desc, eq, gt, inArray } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/sqlite-core';
 import { UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
-import { market, order, position, trade } from '../db/market.schema.ts';
+import { market, order, position, resolution, trade } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
 import { chance, depth, type BookOrder } from './book.ts';
+import { disputeDeadline } from './resolution.ts';
 
 function openOrdersByMarket(db: Db, marketIds: string[]) {
 	const byMarket = new Map<string, BookOrder[]>();
@@ -79,6 +81,10 @@ export function createMarket(
 	return id;
 }
 
+const proposer = alias(user, 'proposer');
+const disputer = alias(user, 'disputer');
+const decider = alias(user, 'decider');
+
 export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 	const row = db
 		.select({ market, creatorName: user.name })
@@ -89,6 +95,19 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 	if (!row) return null;
 
 	const book = openOrdersByMarket(db, [id]).get(id) ?? [];
+	const r = db
+		.select({
+			resolution,
+			proposerName: proposer.name,
+			disputerName: disputer.name,
+			deciderName: decider.name
+		})
+		.from(resolution)
+		.innerJoin(proposer, eq(proposer.id, resolution.proposerId))
+		.leftJoin(disputer, eq(disputer.id, resolution.disputerId))
+		.leftJoin(decider, eq(decider.id, resolution.deciderId))
+		.where(eq(resolution.marketId, id))
+		.get();
 
 	const trades = db
 		.select({
@@ -130,7 +149,26 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 		creatorName: row.creatorName,
 		chance: chance(book, row.market.lastPrice),
 		book: { yes: depth(book, 'yes'), no: depth(book, 'no') },
+		resolution: r
+			? {
+					...r.resolution,
+					proposerName: r.proposerName,
+					disputerName: r.disputerName,
+					deciderName: r.deciderName,
+					disputeDeadline: disputeDeadline(r.resolution)
+				}
+			: null,
 		trades,
 		...mine
 	};
+}
+
+export function listDisputes(db: Db) {
+	return db
+		.select({ market, resolution })
+		.from(resolution)
+		.innerJoin(market, eq(market.id, resolution.marketId))
+		.where(eq(resolution.status, 'disputed'))
+		.orderBy(resolution.disputedAt)
+		.all();
 }

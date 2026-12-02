@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Rep from './Rep.svelte';
-	import { LogOut, SquarePlus } from '@lucide/svelte';
+	import { LogOut, Scale, SquarePlus } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { DropdownMenu } from 'bits-ui';
 
@@ -42,6 +42,13 @@
 						</a>
 					{/snippet}
 				</DropdownMenu.Item>
+				{#if role !== 'user'}
+					<DropdownMenu.Item class="menu-item md:hidden">
+						{#snippet child({ props })}
+							<a href={resolve('/(app)/disputes')} {...props}><Scale class="size-4" /> Disputes</a>
+						{/snippet}
+					</DropdownMenu.Item>
+				{/if}
 				<DropdownMenu.Item class="menu-item text-no" onSelect={() => logout?.requestSubmit()}>
 					<LogOut class="size-4" /> Log out
 				</DropdownMenu.Item>

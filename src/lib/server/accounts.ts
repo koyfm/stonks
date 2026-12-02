@@ -52,6 +52,13 @@ export function adjustBalance(
 	db.insert(ledger).values({ userId, amount, kind, marketId }).run();
 }
 
+export function adjustReputation(db: Db, userId: string, amount: number) {
+	db.update(profile)
+		.set({ reputation: sql`${profile.reputation} + ${amount}` })
+		.where(eq(profile.userId, userId))
+		.run();
+}
+
 export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
 export const canClaimDaily = (p: { lastClaimDay: string | null }, now: Date) =>

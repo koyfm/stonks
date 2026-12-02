@@ -25,6 +25,8 @@ export const OrderForm = v.intersect([
 
 export const CancelForm = v.object({ orderId: int('an order') });
 
+export const OutcomeForm = v.object({ outcome });
+
 export const MarketForm = v.object({
 	question: v.pipe(v.string(), v.trim()),
 	rules: v.pipe(v.string(), v.trim()),

@@ -2,6 +2,7 @@ import { ensureProfile } from '#lib/server/accounts.ts';
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { runMigrations } from '#lib/server/db/migrate.ts';
+import { acceptExpiredProposals } from '#lib/server/markets/resolution.ts';
 import { building } from '$app/env';
 import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
@@ -10,6 +11,8 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 if (!building) runMigrations();
 
 export const handle: Handle = async ({ event, resolve }) => {
+	if (!building) acceptExpiredProposals(db, new Date());
+
 	const session = await auth.api.getSession({ headers: event.request.headers });
 	if (session) {
 		event.locals.session = session.session;

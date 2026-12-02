@@ -1,4 +1,4 @@
-import { MAX_PRICE, MIN_PRICE } from '#lib/config.ts';
+import { MAX_PRICE, MIN_PRICE, SHARE_PAYOUT } from '#lib/config.ts';
 import { outcomePrice } from '#lib/outcome.ts';
 import { and, eq, sql } from 'drizzle-orm';
 import { adjustBalance, getProfile, UserError } from '../accounts.ts';
@@ -228,6 +228,15 @@ function releaseOrder(db: Db, o: typeof order.$inferSelect) {
 		adjustBalance(db, o.userId, o.remaining * o.price, 'order_release', o.marketId);
 }
 
+function releaseOpenOrders(db: Db, marketId: string) {
+	const open = db
+		.select()
+		.from(order)
+		.where(and(eq(order.marketId, marketId), eq(order.status, 'open')))
+		.all();
+	for (const o of open) releaseOrder(db, o);
+}
+
 export function cancelOrder(db: Db, userId: string, orderId: number) {
 	db.transaction(
 		(tx) => {
@@ -241,4 +250,20 @@ export function cancelOrder(db: Db, userId: string, orderId: number) {
 		},
 		{ behavior: 'immediate' }
 	);
+}
+
+export function settleMarket(db: Db, marketId: string, outcome: Outcome, now: Date) {
+	releaseOpenOrders(db, marketId);
+
+	const winners = db
+		.select()
+		.from(position)
+		.where(and(eq(position.marketId, marketId), eq(position.outcome, outcome)))
+		.all();
+	for (const p of winners) adjustBalance(db, p.userId, p.shares * SHARE_PAYOUT, 'payout', marketId);
+
+	db.update(market)
+		.set({ status: 'resolved', outcome, resolvedAt: now })
+		.where(eq(market.id, marketId))
+		.run();
 }

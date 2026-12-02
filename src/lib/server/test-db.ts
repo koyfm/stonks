@@ -32,5 +32,7 @@ export function totalCredits(db: ReturnType<typeof testDb>) {
 		.from(schema.position)
 		.where(sql`${schema.position.outcome} = 'yes'`)
 		.get()!.v;
-	return balances + held + yes * 100;
+	const m = db.select().from(schema.market).get();
+	const collateral = m?.status === 'resolved' ? 0 : yes * 100;
+	return balances + held + collateral;
 }

@@ -32,7 +32,17 @@ export const profile = sqliteTable(
 	(t) => [check('balance_non_negative', sql`${t.balance} >= 0`)]
 );
 
-export const ledgerKinds = ['signup', 'daily', 'order_hold', 'order_release', 'trade'] as const;
+export const ledgerKinds = [
+	'signup',
+	'daily',
+	'order_hold',
+	'order_release',
+	'trade',
+	'payout',
+	'bond_hold',
+	'bond_return',
+	'bond_reward'
+] as const;
 export type LedgerKind = (typeof ledgerKinds)[number];
 
 export const ledger = sqliteTable(
@@ -131,3 +141,19 @@ export const position = sqliteTable(
 		index('position_user_idx').on(t.userId)
 	]
 );
+
+export const resolutionStatuses = ['pending', 'disputed', 'accepted', 'overturned'] as const;
+
+export const resolution = sqliteTable('resolution', {
+	marketId: text('market_id')
+		.primaryKey()
+		.references(() => market.id, { onDelete: 'cascade' }),
+	outcome: text('outcome', { enum: outcomes }).notNull(),
+	status: text('status', { enum: resolutionStatuses }).notNull().default('pending'),
+	proposerId: userRef('proposer_id'),
+	proposedAt: createdAt(),
+	disputerId: text('disputer_id').references(() => user.id, { onDelete: 'set null' }),
+	disputedAt: timestamp('disputed_at'),
+	deciderId: text('decider_id').references(() => user.id, { onDelete: 'set null' }),
+	decidedAt: timestamp('decided_at')
+});

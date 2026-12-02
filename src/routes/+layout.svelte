@@ -48,6 +48,9 @@
 
 		<nav class="ml-auto flex items-center gap-1 sm:gap-2">
 			{#if data.account}
+				{#if data.account.role !== 'user'}
+					<a href={resolve('/(app)/disputes')} class="btn-ghost hidden md:inline-flex">Disputes</a>
+				{/if}
 				<div class="hidden px-3 py-1 text-center leading-tight sm:block">
 					<span class="block text-xs text-muted">Credits</span>
 					<span class="text-sm font-semibold text-yes">
