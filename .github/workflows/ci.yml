@@ -12,17 +12,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: cachix/install-nix-action@v31
-      - run: >
-          nix develop -c npx --yes
-          --package @commitlint/cli@20 --package @commitlint/config-conventional@20
-          commitlint --from ${{ github.event.pull_request.base.sha || github.event.before }} --to HEAD
+      - uses: wagoid/commitlint-github-action@v6
 
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
+      - uses: nix-community/cache-nix-action@v6
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('flake.lock', 'flake.nix', 'package-lock.json') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
       - run: nix build
       - run: nix develop -c npm ci
       - run: nix develop -c npm run lint
@@ -48,7 +48,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: cachix/install-nix-action@v31
-      - run: nix develop -c npx --yes semantic-release@25
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes semantic-release@25
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
