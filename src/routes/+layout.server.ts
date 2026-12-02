@@ -1,0 +1,18 @@
+import { canClaimDaily, getProfile } from '#lib/server/accounts.ts';
+import { db } from '#lib/server/db/index.ts';
+import type { LayoutServerLoad } from './$types';
+
+export const load: LayoutServerLoad = ({ locals }) => {
+	if (!locals.user) return { account: null };
+	const profile = getProfile(db, locals.user.id);
+	return {
+		account: {
+			id: locals.user.id,
+			name: locals.user.name,
+			balance: profile.balance,
+			reputation: profile.reputation,
+			role: profile.role,
+			canClaim: canClaimDaily(profile, new Date())
+		}
+	};
+};

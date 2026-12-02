@@ -1,3 +1,4 @@
+import { createProfile } from '#lib/server/accounts.ts';
 import { db } from '#lib/server/db/index.ts';
 import { building } from '$app/env';
 import { BETTER_AUTH_SECRET, ORIGIN } from '$app/env/private';
@@ -8,10 +9,15 @@ import { sveltekitCookies } from 'better-auth/svelte-kit';
 
 export const auth = betterAuth({
 	baseURL: ORIGIN,
-	// The module is evaluated while SvelteKit analyses routes at build time, where
-	// runtime secrets aren't available; no requests are served in that phase.
 	secret: building ? crypto.randomUUID().repeat(2) : BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'sqlite' }),
 	emailAndPassword: { enabled: true },
+	databaseHooks: {
+		user: {
+			create: {
+				after: (user) => Promise.resolve(createProfile(db, user.id))
+			}
+		}
+	},
 	plugins: [sveltekitCookies(getRequestEvent)]
 });

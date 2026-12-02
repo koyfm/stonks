@@ -1,0 +1,43 @@
+<script lang="ts">
+	import Rep from './Rep.svelte';
+	import { LogOut } from '@lucide/svelte';
+	import { DropdownMenu } from 'bits-ui';
+
+	let { name, reputation, role }: { name: string; reputation: number; role: string } = $props();
+
+	let logout = $state<HTMLFormElement>();
+</script>
+
+<form method="post" action="/logout" bind:this={logout} hidden></form>
+
+<DropdownMenu.Root>
+	<DropdownMenu.Trigger
+		aria-label="Account menu"
+		title={name}
+		class="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-accent to-fuchsia-500 text-sm font-semibold text-white"
+	>
+		{name.slice(0, 1).toUpperCase()}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Portal>
+		<DropdownMenu.Content
+			align="end"
+			sideOffset={8}
+			class="z-30 w-60 rounded-xl border border-line bg-surface p-1.5 text-fg shadow-xl shadow-black/10"
+		>
+			<div class="border-b border-line px-3 pt-2 pb-3">
+				<div class="font-semibold">{name}</div>
+				<div class="mt-0.5 text-xs text-muted">
+					<Rep class="size-3.5" /> Reputation {reputation}
+					{#if role !== 'user'}
+						· <span class="capitalize">{role}</span>
+					{/if}
+				</div>
+			</div>
+			<div class="pt-1.5">
+				<DropdownMenu.Item class="menu-item text-no" onSelect={() => logout?.requestSubmit()}>
+					<LogOut class="size-4" /> Log out
+				</DropdownMenu.Item>
+			</div>
+		</DropdownMenu.Content>
+	</DropdownMenu.Portal>
+</DropdownMenu.Root>

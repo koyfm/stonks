@@ -8,6 +8,13 @@
       "when": 1795874260915,
       "tag": "0000_init_betterauth",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796233401976,
+      "tag": "0001_accounts",
+      "breakpoints": true
     }
   ]
 }

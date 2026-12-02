@@ -1,0 +1,67 @@
+import { DAILY_CREDIT, STARTING_BALANCE, STARTING_REPUTATION } from '#lib/config.ts';
+import { eq, sql } from 'drizzle-orm';
+import { ledger, profile, type LedgerKind } from './db/market.schema.ts';
+import type { Db } from './db/types.ts';
+
+export class UserError extends Error {}
+
+export function createProfile(db: Db, userId: string) {
+	db.transaction(
+		(tx) => {
+			const isFirst = !tx.select({ userId: profile.userId }).from(profile).limit(1).get();
+			tx.insert(profile)
+				.values({
+					userId,
+					role: isFirst ? 'admin' : 'user',
+					balance: 0,
+					reputation: STARTING_REPUTATION
+				})
+				.run();
+			adjustBalance(tx, userId, STARTING_BALANCE, 'signup');
+		},
+		{ behavior: 'immediate' }
+	);
+}
+
+export function getProfile(db: Db, userId: string) {
+	const row = db.select().from(profile).where(eq(profile.userId, userId)).get();
+	if (!row) throw new Error(`No profile for user ${userId}`);
+	return row;
+}
+
+export function ensureProfile(db: Db, userId: string) {
+	if (!db.select().from(profile).where(eq(profile.userId, userId)).get()) createProfile(db, userId);
+	return getProfile(db, userId);
+}
+
+export function adjustBalance(db: Db, userId: string, amount: number, kind: LedgerKind) {
+	if (!Number.isInteger(amount)) throw new Error(`Non-integer credit amount ${amount}`);
+	if (amount === 0) return;
+	const updated = db
+		.update(profile)
+		.set({ balance: sql`${profile.balance} + ${amount}` })
+		.where(sql`${profile.userId} = ${userId} and ${profile.balance} + ${amount} >= 0`)
+		.run();
+	if (updated.changes === 0) throw new UserError('Not enough credits');
+	db.insert(ledger).values({ userId, amount, kind }).run();
+}
+
+export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
+
+export const canClaimDaily = (p: { lastClaimDay: string | null }, now: Date) =>
+	p.lastClaimDay !== utcDay(now);
+
+export function claimDaily(db: Db, userId: string, now: Date) {
+	db.transaction(
+		(tx) => {
+			const claimed = tx
+				.update(profile)
+				.set({ lastClaimDay: utcDay(now) })
+				.where(sql`${profile.userId} = ${userId} and ${profile.lastClaimDay} is not ${utcDay(now)}`)
+				.run();
+			if (claimed.changes === 0) throw new UserError('Already claimed today');
+			adjustBalance(tx, userId, DAILY_CREDIT, 'daily');
+		},
+		{ behavior: 'immediate' }
+	);
+}

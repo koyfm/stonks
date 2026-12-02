@@ -1,12 +1,17 @@
 <script lang="ts">
+	import { Plus } from '@lucide/svelte';
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import favicon from '#lib/assets/favicon.svg';
+	import AccountMenu from '#lib/components/AccountMenu.svelte';
+	import Gem from '#lib/components/Gem.svelte';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import { credits } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 	import { ModeWatcher } from 'mode-watcher';
 	import '../app.css';
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
 </script>
 
 <svelte:head>
@@ -27,7 +32,32 @@
 		</a>
 
 		<nav class="ml-auto flex items-center gap-1 sm:gap-2">
-			<ThemeToggle />
+			{#if data.account}
+				<div class="hidden px-3 py-1 text-center leading-tight sm:block">
+					<span class="block text-xs text-muted">Credits</span>
+					<span class="text-sm font-semibold text-yes">
+						<Gem class="size-4" />
+						{credits(data.account.balance)}
+					</span>
+				</div>
+				{#if data.account.canClaim}
+					<form method="post" action="/claim" use:enhance>
+						<button class="btn-primary">
+							<Plus class="size-4" /> Claim daily
+						</button>
+					</form>
+				{/if}
+				<ThemeToggle />
+				<AccountMenu
+					name={data.account.name}
+					reputation={data.account.reputation}
+					role={data.account.role}
+				/>
+			{:else}
+				<ThemeToggle />
+				<a href={resolve('/(auth)/login')} class="btn-ghost">Log in</a>
+				<a href={resolve('/(auth)/login?mode=signUp')} class="btn-primary">Sign up</a>
+			{/if}
 		</nav>
 	</div>
 </header>

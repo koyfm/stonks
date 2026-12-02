@@ -1,20 +1,24 @@
+import { ensureProfile } from '#lib/server/accounts.ts';
 import { auth } from '#lib/server/auth.ts';
+import { db } from '#lib/server/db/index.ts';
 import { runMigrations } from '#lib/server/db/migrate.ts';
 import { building } from '$app/env';
+import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 
 if (!building) runMigrations();
 
-const handleBetterAuth: Handle = async ({ event, resolve }) => {
+export const handle: Handle = async ({ event, resolve }) => {
 	const session = await auth.api.getSession({ headers: event.request.headers });
-
 	if (session) {
 		event.locals.session = session.session;
 		event.locals.user = session.user;
+		event.locals.profile = ensureProfile(db, session.user.id);
 	}
+
+	if (!event.locals.user && event.route.id?.startsWith('/(app)/'))
+		redirect(303, `/login?redirectTo=${encodeURIComponent(event.url.pathname + event.url.search)}`);
 
 	return svelteKitHandler({ event, resolve, auth, building });
 };
-
-export const handle: Handle = handleBetterAuth;
