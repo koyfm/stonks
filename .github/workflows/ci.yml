@@ -6,6 +6,18 @@ on:
   pull_request:
 
 jobs:
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v31
+      - run: >
+          nix develop -c npx --yes
+          --package @commitlint/cli@20 --package @commitlint/config-conventional@20
+          commitlint --from ${{ github.event.pull_request.base.sha || github.event.before }} --to HEAD
+
   check:
     runs-on: ubuntu-latest
     steps:
@@ -23,3 +35,20 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  release:
+    if: github.event_name == 'push'
+    needs: [commits, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v31
+      - run: nix develop -c npx --yes semantic-release@25
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -100,3 +100,9 @@
 <main class="mx-auto max-w-7xl px-4 py-6 sm:py-8">
 	{@render children()}
 </main>
+
+<footer class="mx-auto max-w-7xl px-4 pb-6 text-xs text-faint">
+	<a href="https://github.com/koyfm/stonks/releases" class="hover:text-muted">
+		Stonks v{__VERSION__}
+	</a>
+</footer>
