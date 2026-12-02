@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
-	import { DAILY_CREDIT, STARTING_BALANCE } from '#lib/config.ts';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	const redirectTo = $derived.by(() => {
 		const to = page.url.searchParams.get('redirectTo');
@@ -24,7 +23,8 @@
 		</h1>
 		{#if mode === 'signUp'}
 			<p class="mt-2 text-center text-sm text-muted">
-				Start with {STARTING_BALANCE} credits and claim {DAILY_CREDIT} more every day.
+				Start with {data.settings.startingBalance} credits and claim {data.settings.dailyCredit} more
+				every day.
 			</p>
 		{/if}
 

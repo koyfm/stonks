@@ -1,3 +1,4 @@
+import type { AuditDetails } from '#lib/audit.ts';
 import { sql } from 'drizzle-orm';
 import {
 	blob,
@@ -32,7 +33,6 @@ export const profile = sqliteTable(
 		userId: text('user_id')
 			.primaryKey()
 			.references(() => user.id, { onDelete: 'cascade' }),
-		role: text('role', { enum: roles }).notNull().default('user'),
 		balance: integer('balance').notNull(),
 		reputation: integer('reputation').notNull(),
 		lastClaimDay: text('last_claim_day')
@@ -50,7 +50,8 @@ export const ledgerKinds = [
 	'bond_hold',
 	'bond_return',
 	'bond_reward',
-	'refund'
+	'refund',
+	'admin_adjust'
 ] as const;
 export type LedgerKind = (typeof ledgerKinds)[number];
 
@@ -162,6 +163,8 @@ export const resolution = sqliteTable('resolution', {
 	status: text('status', { enum: resolutionStatuses }).notNull().default('pending'),
 	proposerId: userRef('proposer_id'),
 	proposedAt: createdAt(),
+	bond: integer('bond').notNull().default(100),
+	disputeWindowHours: integer('dispute_window_hours').notNull().default(2),
 	disputerId: text('disputer_id').references(() => user.id, { onDelete: 'set null' }),
 	disputedAt: timestamp('disputed_at'),
 	deciderId: text('decider_id').references(() => user.id, { onDelete: 'set null' }),
@@ -175,3 +178,34 @@ export const marketImage = sqliteTable('market_image', {
 	type: text('type').notNull(),
 	data: blob('data', { mode: 'buffer' }).notNull()
 });
+
+export const setting = sqliteTable('setting', {
+	key: text('key').primaryKey(),
+	value: integer('value').notNull()
+});
+
+export const auditActions = [
+	'role',
+	'credits',
+	'reputation',
+	'ban',
+	'unban',
+	'delete_user',
+	'settings',
+	'cancel_market',
+	'delete_market'
+] as const;
+export type AuditAction = (typeof auditActions)[number];
+
+export const audit = sqliteTable(
+	'audit',
+	{
+		id: integer('id').primaryKey({ autoIncrement: true }),
+		actorId: text('actor_id').references(() => user.id, { onDelete: 'set null' }),
+		targetId: text('target_id').references(() => user.id, { onDelete: 'set null' }),
+		action: text('action', { enum: auditActions }).notNull(),
+		details: text('details', { mode: 'json' }).$type<AuditDetails>().notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [index('audit_created_idx').on(t.createdAt), index('audit_target_idx').on(t.targetId)]
+);

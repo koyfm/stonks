@@ -1,4 +1,4 @@
-import { DAILY_CREDIT, STARTING_BALANCE } from '#lib/config.ts';
+import { DEFAULT_SETTINGS as settings } from '#lib/config.ts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { claimDaily, getProfile, UserError } from './accounts.ts';
 import { addUser, testDb } from './test-db.ts';
@@ -19,13 +19,13 @@ describe('accounts', () => {
 	it('makes the first user admin and gives everyone starting credits', () => {
 		expect(getProfile(db, admin).role).toBe('admin');
 		expect(getProfile(db, alice).role).toBe('user');
-		expect(getProfile(db, alice).balance).toBe(STARTING_BALANCE);
+		expect(getProfile(db, alice).balance).toBe(settings.startingBalance);
 	});
 
 	it('allows one daily claim per UTC day', () => {
 		claimDaily(db, alice, day);
 		expect(() => claimDaily(db, alice, day)).toThrow(UserError);
 		claimDaily(db, alice, nextDay);
-		expect(getProfile(db, alice).balance).toBe(STARTING_BALANCE + 2 * DAILY_CREDIT);
+		expect(getProfile(db, alice).balance).toBe(settings.startingBalance + 2 * settings.dailyCredit);
 	});
 });

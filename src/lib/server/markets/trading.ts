@@ -228,6 +228,15 @@ function releaseOrder(db: Db, o: typeof order.$inferSelect) {
 		adjustBalance(db, o.userId, o.remaining * o.price, 'order_release', o.marketId);
 }
 
+export function releaseUserOrders(db: Db, userId: string) {
+	const open = db
+		.select()
+		.from(order)
+		.where(and(eq(order.userId, userId), eq(order.status, 'open')))
+		.all();
+	for (const o of open) releaseOrder(db, o);
+}
+
 export function releaseOpenOrders(db: Db, marketId: string) {
 	const open = db
 		.select()

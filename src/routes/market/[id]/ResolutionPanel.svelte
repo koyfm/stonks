@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { AlertDialog } from 'bits-ui';
-	import { DISPUTE_WINDOW_MS, MIN_REPUTATION_TO_RESOLVE, RESOLUTION_BOND } from '#lib/config.ts';
+	import type { Settings } from '#lib/config.ts';
 	import { credits, dateTime } from '#lib/format.ts';
 	import { outcomeLabel } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
@@ -13,7 +13,8 @@
 		now,
 		userId,
 		canDecide,
-		result
+		result,
+		settings
 	}: {
 		market: { status: string; closesAt: Date; outcome: Outcome | null };
 		resolution: {
@@ -27,16 +28,17 @@
 			deciderName: string | null;
 			decidedAt: Date | null;
 			disputeDeadline: Date;
+			bond: number;
 		} | null;
 		now: Date;
 		userId: string | null;
 		canDecide: boolean;
 		result: { action: string; message?: string } | null;
+		settings: Settings;
 	} = $props();
 
 	let confirmDispute = $state(false);
 
-	const hours = DISPUTE_WINDOW_MS / 3_600_000;
 	const closed = $derived(now >= market.closesAt);
 	const error = $derived(
 		result && ['propose', 'dispute', 'decide'].includes(result.action) ? result.message : undefined
@@ -93,13 +95,14 @@
 	{#if market.status === 'open' && !closed}
 		<p class="mt-2 text-sm text-muted">
 			Once trading closes on {dateTime(market.closesAt)}, anyone with at least
-			{MIN_REPUTATION_TO_RESOLVE} reputation can propose the outcome by posting a
-			{credits(RESOLUTION_BOND)} credit bond.
+			{settings.minReputationToResolve} reputation can propose the outcome by posting a
+			{credits(settings.resolutionBond)} credit bond.
 		</p>
 	{:else if market.status === 'open'}
 		<p class="mt-2 text-sm text-muted">
-			Trading has closed. Propose the outcome by posting a {credits(RESOLUTION_BOND)} credit bond. If
-			nobody disputes it within {hours} hours it becomes final and you get the bond back.
+			Trading has closed. Propose the outcome by posting a {credits(settings.resolutionBond)} credit bond.
+			If nobody disputes it within {settings.disputeWindowHours} hours it becomes final and you get the
+			bond back.
 		</p>
 		{#if userId}
 			{@render choice('propose', 'Propose')}
@@ -111,7 +114,7 @@
 	{:else if market.status === 'proposed' && resolution}
 		<p class="mt-4 text-sm text-muted">
 			Becomes final on {dateTime(resolution.disputeDeadline)} unless disputed. Disputing requires a matching
-			{credits(RESOLUTION_BOND)} credit bond; a resolver then decides and whoever was wrong loses their
+			{credits(resolution.bond)} credit bond; a resolver then decides and whoever was wrong loses their
 			bond and reputation.
 		</p>
 		{#if userId && userId !== resolution.proposerId}
@@ -128,7 +131,7 @@
 							Dispute this proposal?
 						</AlertDialog.Title>
 						<AlertDialog.Description class="mt-2 text-sm text-muted">
-							You'll put up a {credits(RESOLUTION_BOND)} credit bond. A resolver decides the outcome;
+							You'll put up a {credits(resolution.bond)} credit bond. A resolver decides the outcome;
 							if the proposal was right you lose the bond and reputation.
 						</AlertDialog.Description>
 						<form

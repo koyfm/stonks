@@ -1,32 +1,35 @@
-import { DAILY_CREDIT, STARTING_BALANCE, STARTING_REPUTATION } from '#lib/config.ts';
 import { eq, sql } from 'drizzle-orm';
-import { ledger, profile, type LedgerKind } from './db/market.schema.ts';
+import { user } from './db/auth.schema.ts';
+import { ledger, profile, type LedgerKind, type Role } from './db/market.schema.ts';
 import type { Db } from './db/types.ts';
+import { getSettings } from './settings.ts';
 
 export class UserError extends Error {}
 
 export function createProfile(db: Db, userId: string) {
 	db.transaction(
 		(tx) => {
+			const settings = getSettings(tx);
 			const isFirst = !tx.select({ userId: profile.userId }).from(profile).limit(1).get();
+			if (isFirst) tx.update(user).set({ role: 'admin' }).where(eq(user.id, userId)).run();
 			tx.insert(profile)
-				.values({
-					userId,
-					role: isFirst ? 'admin' : 'user',
-					balance: 0,
-					reputation: STARTING_REPUTATION
-				})
+				.values({ userId, balance: 0, reputation: settings.startingReputation })
 				.run();
-			adjustBalance(tx, userId, STARTING_BALANCE, 'signup');
+			adjustBalance(tx, userId, settings.startingBalance, 'signup');
 		},
 		{ behavior: 'immediate' }
 	);
 }
 
 export function getProfile(db: Db, userId: string) {
-	const row = db.select().from(profile).where(eq(profile.userId, userId)).get();
+	const row = db
+		.select({ profile, role: user.role })
+		.from(profile)
+		.innerJoin(user, eq(user.id, profile.userId))
+		.where(eq(profile.userId, userId))
+		.get();
 	if (!row) throw new Error(`No profile for user ${userId}`);
-	return row;
+	return { ...row.profile, role: (row.role ?? 'user') as Role };
 }
 
 export function ensureProfile(db: Db, userId: string) {
@@ -73,7 +76,7 @@ export function claimDaily(db: Db, userId: string, now: Date) {
 				.where(sql`${profile.userId} = ${userId} and ${profile.lastClaimDay} is not ${utcDay(now)}`)
 				.run();
 			if (claimed.changes === 0) throw new UserError('Already claimed today');
-			adjustBalance(tx, userId, DAILY_CREDIT, 'daily');
+			adjustBalance(tx, userId, getSettings(tx).dailyCredit, 'daily');
 		},
 		{ behavior: 'immediate' }
 	);

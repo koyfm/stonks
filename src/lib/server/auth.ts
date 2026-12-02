@@ -5,7 +5,17 @@ import { AUTH_RATE_LIMIT, BETTER_AUTH_SECRET, ORIGIN } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { betterAuth } from 'better-auth/minimal';
+import { createAccessControl } from 'better-auth/plugins/access';
+import { admin } from 'better-auth/plugins/admin';
+import { adminAc, defaultStatements, userAc } from 'better-auth/plugins/admin/access';
 import { sveltekitCookies } from 'better-auth/svelte-kit';
+
+const ac = createAccessControl(defaultStatements);
+const roles = {
+	user: ac.newRole(userAc.statements),
+	resolver: ac.newRole(userAc.statements),
+	admin: ac.newRole(adminAc.statements)
+};
 
 export const auth = betterAuth({
 	baseURL: ORIGIN,
@@ -21,5 +31,8 @@ export const auth = betterAuth({
 			}
 		}
 	},
-	plugins: [sveltekitCookies(getRequestEvent)]
+	plugins: [
+		admin({ ac, roles, bannedUserMessage: 'This account has been banned' }),
+		sveltekitCookies(getRequestEvent)
+	]
 });

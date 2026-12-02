@@ -1,4 +1,4 @@
-import type { profile } from '#lib/server/db/market.schema.ts';
+import type { getProfile } from '#lib/server/accounts.ts';
 import type { Session, User } from 'better-auth';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
@@ -10,7 +10,7 @@ declare global {
 		interface Locals {
 			user?: User;
 			session?: Session;
-			profile?: typeof profile.$inferSelect;
+			profile?: ReturnType<typeof getProfile>;
 		}
 	}
 }

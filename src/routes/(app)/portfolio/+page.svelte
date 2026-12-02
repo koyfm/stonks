@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { credits, dateTime } from '#lib/format.ts';
-	import type { LedgerKind } from '#lib/server/db/market.schema.ts';
+	import { ledgerReasons } from '#lib/ledger.ts';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
 	import type { PageProps } from './$types';
 
@@ -17,18 +17,6 @@
 	const cost = $derived(data.positions.reduce((s, p) => s + p.cost, 0));
 	const pnl = $derived(data.positions.reduce((s, p) => s + p.value - p.cost, 0));
 	const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + credits(Math.abs(n));
-	const reasons: Record<LedgerKind, string> = {
-		signup: 'Welcome bonus',
-		daily: 'Daily credits',
-		order_hold: 'Limit order placed',
-		order_release: 'Limit order released',
-		trade: 'Trade',
-		payout: 'Winnings',
-		bond_hold: 'Resolution bond',
-		bond_return: 'Bond returned',
-		bond_reward: 'Dispute reward',
-		refund: 'Market cancelled'
-	};
 </script>
 
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -184,7 +172,7 @@
 				{#each data.activity as entry (entry.id)}
 					<tr>
 						<td class="py-3">
-							<div class="font-medium">{reasons[entry.kind]}</div>
+							<div class="font-medium">{ledgerReasons[entry.kind]}</div>
 							{#if entry.question && entry.marketId}
 								<a
 									href={resolve('/market/[id]', { id: entry.marketId })}

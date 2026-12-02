@@ -2,12 +2,14 @@ import { canClaimDaily, getProfile } from '#lib/server/accounts.ts';
 import { db } from '#lib/server/db/index.ts';
 import { portfolioValue } from '#lib/server/markets/queries.ts';
 import { listSeedUsers } from '#lib/server/seed.ts';
+import { getSettings } from '#lib/server/settings.ts';
 import { dev } from '$app/env';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = ({ locals }) => {
 	const devUsers = dev ? listSeedUsers(db) : [];
-	if (!locals.user) return { account: null, devUsers };
+	const settings = getSettings(db);
+	if (!locals.user) return { account: null, devUsers, settings };
 	const profile = getProfile(db, locals.user.id);
 	return {
 		account: {
@@ -19,6 +21,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
 			canClaim: canClaimDaily(profile, new Date()),
 			portfolio: portfolioValue(db, locals.user.id, profile.balance)
 		},
-		devUsers
+		devUsers,
+		settings
 	};
 };

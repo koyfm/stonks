@@ -1,4 +1,4 @@
-import { RESOLUTION_BOND } from '#lib/config.ts';
+import { DEFAULT_SETTINGS as settings } from '#lib/config.ts';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getProfile } from '../accounts.ts';
@@ -55,7 +55,7 @@ describe('cancelMarket', () => {
 		expect(db.select().from(order).where(eq(order.status, 'open')).all()).toEqual([]);
 		expect(db.select().from(market).get()?.status).toBe('cancelled');
 		expect(db.select().from(ledger).where(eq(ledger.userId, carol)).all().at(-1)?.amount).toBe(
-			RESOLUTION_BOND
+			settings.resolutionBond
 		);
 	});
 

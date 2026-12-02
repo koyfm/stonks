@@ -55,6 +55,9 @@
 				{#if data.account.role !== 'user'}
 					<a href={resolve('/(app)/disputes')} class="btn-ghost hidden md:inline-flex">Disputes</a>
 				{/if}
+				{#if data.account.role === 'admin'}
+					<a href={resolve('/(app)/admin')} class="btn-ghost hidden md:inline-flex">Admin</a>
+				{/if}
 				<a
 					href={resolve('/(app)/portfolio')}
 					class="hidden rounded-lg px-3 py-1 text-center leading-tight hover:bg-subtle lg:block"

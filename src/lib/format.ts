@@ -2,6 +2,10 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFracti
 const whole = new Intl.NumberFormat('en');
 
 export const credits = (n: number) => whole.format(n);
+export const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + credits(Math.abs(n));
+
+export const trend = (n: number) => (n > 0 ? 'text-yes' : n < 0 ? 'text-no' : 'text-muted');
+
 export const volume = (n: number) => compact.format(n);
 
 export function percent(chance: number) {

@@ -43,6 +43,13 @@
       "when": 1796234114044,
       "tag": "0005_market_pictures",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796240025621,
+      "tag": "0006_admin",
+      "breakpoints": true
     }
   ]
 }

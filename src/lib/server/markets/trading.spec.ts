@@ -1,4 +1,4 @@
-import { STARTING_BALANCE } from '#lib/config.ts';
+import { DEFAULT_SETTINGS as settings } from '#lib/config.ts';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getProfile, UserError } from '../accounts.ts';
 import { market } from '../db/market.schema.ts';
@@ -41,7 +41,7 @@ describe('trading', () => {
 			},
 			t0
 		);
-		expect(balance(alice)).toBe(STARTING_BALANCE - 600);
+		expect(balance(alice)).toBe(settings.startingBalance - 600);
 
 		const result = placeOrder(
 			db,
@@ -57,11 +57,11 @@ describe('trading', () => {
 			t0
 		);
 		expect(result).toMatchObject({ filled: 4, credits: 160, resting: 0 });
-		expect(balance(bob)).toBe(STARTING_BALANCE - 160);
+		expect(balance(bob)).toBe(settings.startingBalance - 160);
 		expect(shares(alice, 'yes')).toBe(4);
 		expect(shares(bob, 'no')).toBe(4);
 		expect(db.select().from(market).get()!.lastPrice).toBe(60);
-		expect(totalCredits(db)).toBe(4 * STARTING_BALANCE);
+		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
 	});
 
 	it('spends a market buy amount across levels and keeps the remainder', () => {
@@ -98,8 +98,8 @@ describe('trading', () => {
 			t0
 		);
 		expect(result).toMatchObject({ filled: 7, credits: 200 + 100, resting: 0 });
-		expect(balance(bob)).toBe(STARTING_BALANCE - 300);
-		expect(totalCredits(db)).toBe(4 * STARTING_BALANCE);
+		expect(balance(bob)).toBe(settings.startingBalance - 300);
+		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
 	});
 
 	it('reserves shares in sell orders and merges pairs back into credits', () => {
@@ -157,10 +157,10 @@ describe('trading', () => {
 			{ marketId: 'm', userId: bob, outcome: 'no', side: 'sell', type: 'market', amount: 6 },
 			t0
 		);
-		expect(balance(alice)).toBe(STARTING_BALANCE - 500 + 6 * 70);
-		expect(balance(bob)).toBe(STARTING_BALANCE - 500 + 6 * 30);
+		expect(balance(alice)).toBe(settings.startingBalance - 500 + 6 * 70);
+		expect(balance(bob)).toBe(settings.startingBalance - 500 + 6 * 30);
 		expect(shares(alice, 'yes')).toBe(4);
-		expect(totalCredits(db)).toBe(4 * STARTING_BALANCE);
+		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
 	});
 
 	it('rejects limit orders that would cross the user’s own orders', () => {
@@ -222,7 +222,7 @@ describe('trading', () => {
 			t0
 		);
 		cancelOrder(db, alice, orderId);
-		expect(balance(alice)).toBe(STARTING_BALANCE);
+		expect(balance(alice)).toBe(settings.startingBalance);
 		expect(() => cancelOrder(db, alice, orderId)).toThrow(UserError);
 	});
 

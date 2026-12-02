@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { user } from './db/auth.schema.ts';
 import { market, profile } from './db/market.schema.ts';
 import { listSeedUsers, seed } from './seed.ts';
 import { testDb } from './test-db.ts';
@@ -17,7 +18,7 @@ describe('seed', () => {
 			.all()
 			.map((m) => m.status);
 		expect(new Set(statuses)).toEqual(new Set(['open', 'proposed', 'disputed', 'resolved']));
-		const roles = db.select({ role: profile.role }).from(profile).all();
+		const roles = db.select({ role: user.role }).from(user).all();
 		expect(roles.map((r) => r.role).sort()).toEqual(['admin', 'resolver', 'user', 'user']);
 		const negative = db
 			.select({ n: sql<number>`count(*)` })

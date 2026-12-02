@@ -1,0 +1,75 @@
+import type { SettingKey } from './config.ts';
+
+export type SettingUnit = 'credits' | 'hours' | 'reputation';
+
+export const settingFields: Record<
+	SettingKey,
+	{ label: string; hint: string; min: number; unit: SettingUnit }
+> = {
+	startingBalance: {
+		label: 'Starting balance',
+		hint: 'Credits for new accounts',
+		min: 0,
+		unit: 'credits'
+	},
+	dailyCredit: {
+		label: 'Daily credit',
+		hint: 'Credits users can claim once a day',
+		min: 0,
+		unit: 'credits'
+	},
+	resolutionBond: {
+		label: 'Resolution bond',
+		hint: 'Put up to propose or dispute an outcome',
+		min: 0,
+		unit: 'credits'
+	},
+	disputeWindowHours: {
+		label: 'Dispute window',
+		hint: 'How long a proposal can be disputed',
+		min: 1,
+		unit: 'hours'
+	},
+	startingReputation: {
+		label: 'Starting reputation',
+		hint: 'Reputation for new accounts',
+		min: 0,
+		unit: 'reputation'
+	},
+	minReputationToResolve: {
+		label: 'Minimum reputation',
+		hint: 'Needed to propose or dispute an outcome',
+		min: 0,
+		unit: 'reputation'
+	},
+	reputationGain: {
+		label: 'Reputation gain',
+		hint: 'For a correct proposal or dispute',
+		min: 0,
+		unit: 'reputation'
+	},
+	reputationLoss: {
+		label: 'Reputation loss',
+		hint: 'For a wrong proposal or dispute',
+		min: 0,
+		unit: 'reputation'
+	}
+};
+
+export const settingGroups: { title: string; description: string; keys: SettingKey[] }[] = [
+	{
+		title: 'Credits',
+		description: 'How many credits people get.',
+		keys: ['startingBalance', 'dailyCredit']
+	},
+	{
+		title: 'Resolution',
+		description: 'How outcomes are proposed and disputed. Open proposals keep their current terms.',
+		keys: ['resolutionBond', 'disputeWindowHours']
+	},
+	{
+		title: 'Reputation',
+		description: 'Who can resolve markets and how reputation changes.',
+		keys: ['startingReputation', 'minReputationToResolve', 'reputationGain', 'reputationLoss']
+	}
+];

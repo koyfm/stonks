@@ -1,3 +1,5 @@
+import { DEFAULT_SETTINGS, type SettingKey } from '#lib/config.ts';
+import { settingFields } from '#lib/settings.ts';
 import * as v from 'valibot';
 
 const int = (name: string) =>
@@ -54,3 +56,31 @@ export const SignUpForm = v.object({
 });
 
 export const SwitchUserForm = v.object({ email, redirectTo: v.optional(v.string()) });
+
+export const RoleForm = v.object({
+	role: v.picklist(['user', 'resolver', 'admin'], 'Choose a role')
+});
+
+export const CreditsForm = v.object({
+	amount: v.pipe(
+		int('an amount'),
+		v.check((n) => n !== 0, 'Enter an amount other than 0')
+	)
+});
+
+export const ReputationForm = v.object({ reputation: int('a reputation') });
+
+export const BanForm = v.object({
+	reason: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(200, 'Keep the reason short')), '')
+});
+
+function settingSchema(key: SettingKey) {
+	const { label, min } = settingFields[key];
+	return v.pipe(int(label), v.minValue(min, `${label} must be at least ${min}`));
+}
+
+export const SettingsForm = v.object(
+	Object.fromEntries(
+		(Object.keys(DEFAULT_SETTINGS) as SettingKey[]).map((key) => [key, settingSchema(key)])
+	) as Record<SettingKey, ReturnType<typeof settingSchema>>
+);

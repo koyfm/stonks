@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Rep from './Rep.svelte';
-	import { Briefcase, LogOut, Scale, SquarePlus } from '@lucide/svelte';
+	import { Briefcase, LogOut, Scale, Shield, SquarePlus } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { DropdownMenu } from 'bits-ui';
 
@@ -53,6 +53,13 @@
 					<DropdownMenu.Item class="menu-item md:hidden">
 						{#snippet child({ props })}
 							<a href={resolve('/(app)/disputes')} {...props}><Scale class="size-4" /> Disputes</a>
+						{/snippet}
+					</DropdownMenu.Item>
+				{/if}
+				{#if role === 'admin'}
+					<DropdownMenu.Item class="menu-item md:hidden">
+						{#snippet child({ props })}
+							<a href={resolve('/(app)/admin')} {...props}><Shield class="size-4" /> Admin</a>
 						{/snippet}
 					</DropdownMenu.Item>
 				{/if}

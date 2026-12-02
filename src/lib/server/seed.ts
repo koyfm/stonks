@@ -1,9 +1,9 @@
-import { DISPUTE_WINDOW_MS } from '#lib/config.ts';
+import { DEFAULT_SETTINGS } from '#lib/config.ts';
 import { hashPassword } from 'better-auth/crypto';
 import { eq, like } from 'drizzle-orm';
 import { adjustBalance, createProfile } from './accounts.ts';
 import { account, user } from './db/auth.schema.ts';
-import { profile, type Role } from './db/market.schema.ts';
+import { type Role } from './db/market.schema.ts';
 import type { Db } from './db/types.ts';
 import { createMarket } from './markets/queries.ts';
 import {
@@ -51,7 +51,7 @@ function addUser(db: Db, name: string, role: Role, password: string) {
 		.run();
 	createProfile(db, id);
 	adjustBalance(db, id, SEED_BONUS, 'signup');
-	db.update(profile).set({ role }).where(eq(profile.userId, id)).run();
+	db.update(user).set({ role }).where(eq(user.id, id)).run();
 	return id;
 }
 
@@ -110,7 +110,7 @@ function seedData(db: Db, password: string, now: Date) {
 	limit(resolved, ids.Carol, 'yes', 60, 5, days(-6));
 	buy(resolved, ids.Dan, 'no', 160, days(-5));
 	proposeResolution(db, { marketId: resolved, userId: ids.Carol, outcome: 'yes' }, days(-2));
-	acceptExpiredProposals(db, new Date(days(-2).getTime() + DISPUTE_WINDOW_MS));
+	acceptExpiredProposals(db, hours(-48 + DEFAULT_SETTINGS.disputeWindowHours));
 
 	const overturned = market(
 		ids.Carol,

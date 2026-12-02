@@ -2,13 +2,16 @@ export const SHARE_PAYOUT = 100;
 export const MIN_PRICE = 1;
 export const MAX_PRICE = SHARE_PAYOUT - 1;
 
-export const STARTING_BALANCE = 1000;
-export const DAILY_CREDIT = 100;
+export const DEFAULT_SETTINGS = {
+	startingBalance: 1000,
+	dailyCredit: 100,
+	resolutionBond: 100,
+	disputeWindowHours: 2,
+	startingReputation: 10,
+	minReputationToResolve: 5,
+	reputationGain: 1,
+	reputationLoss: 5
+};
 
-export const RESOLUTION_BOND = 100;
-export const DISPUTE_WINDOW_MS = 2 * 60 * 60 * 1000;
-
-export const STARTING_REPUTATION = 10;
-export const MIN_REPUTATION_TO_RESOLVE = 5;
-export const REPUTATION_GAIN = 1;
-export const REPUTATION_LOSS = 5;
+export type Settings = typeof DEFAULT_SETTINGS;
+export type SettingKey = keyof Settings;

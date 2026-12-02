@@ -1,23 +1,18 @@
-import {
-	DISPUTE_WINDOW_MS,
-	MIN_REPUTATION_TO_RESOLVE,
-	REPUTATION_GAIN,
-	REPUTATION_LOSS,
-	RESOLUTION_BOND
-} from '#lib/config.ts';
-import { and, eq, lte } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { adjustBalance, adjustReputation, getProfile, UserError } from '../accounts.ts';
 import { market, resolution, type Outcome } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
+import { getSettings } from '../settings.ts';
 import { settleMarket } from './trading.ts';
 
-export const disputeDeadline = (r: { proposedAt: Date }) =>
-	new Date(r.proposedAt.getTime() + DISPUTE_WINDOW_MS);
+export const disputeDeadline = (r: { proposedAt: Date; disputeWindowHours: number }) =>
+	new Date(r.proposedAt.getTime() + r.disputeWindowHours * 3_600_000);
 
 function requireReputation(db: Db, userId: string, action: string) {
-	if (getProfile(db, userId).reputation < MIN_REPUTATION_TO_RESOLVE)
+	const { minReputationToResolve } = getSettings(db);
+	if (getProfile(db, userId).reputation < minReputationToResolve)
 		throw new UserError(
-			`You need at least ${MIN_REPUTATION_TO_RESOLVE} reputation to ${action}. Reputation is lost by proposing or disputing incorrectly.`
+			`You need at least ${minReputationToResolve} reputation to ${action}. Reputation is lost by proposing or disputing incorrectly.`
 		);
 }
 
@@ -34,13 +29,16 @@ export function proposeResolution(
 			if (now < m.closesAt) throw new UserError('The market has not closed yet');
 			requireReputation(tx, input.userId, 'propose a resolution');
 
-			adjustBalance(tx, input.userId, -RESOLUTION_BOND, 'bond_hold', m.id);
+			const settings = getSettings(tx);
+			adjustBalance(tx, input.userId, -settings.resolutionBond, 'bond_hold', m.id);
 			tx.insert(resolution)
 				.values({
 					marketId: m.id,
 					outcome: input.outcome,
 					proposerId: input.userId,
-					proposedAt: now
+					proposedAt: now,
+					bond: settings.resolutionBond,
+					disputeWindowHours: settings.disputeWindowHours
 				})
 				.run();
 			tx.update(market).set({ status: 'proposed' }).where(eq(market.id, m.id)).run();
@@ -59,7 +57,7 @@ export function disputeResolution(db: Db, input: { marketId: string; userId: str
 				throw new UserError('You cannot dispute your own proposal');
 			requireReputation(tx, input.userId, 'dispute');
 
-			adjustBalance(tx, input.userId, -RESOLUTION_BOND, 'bond_hold', r.marketId);
+			adjustBalance(tx, input.userId, -r.bond, 'bond_hold', r.marketId);
 			tx.update(resolution)
 				.set({ status: 'disputed', disputerId: input.userId, disputedAt: now })
 				.where(eq(resolution.marketId, r.marketId))
@@ -77,7 +75,7 @@ export function acceptExpiredProposals(db: Db, now: Date) {
 		.where(
 			and(
 				eq(resolution.status, 'pending'),
-				lte(resolution.proposedAt, new Date(now.getTime() - DISPUTE_WINDOW_MS))
+				sql`${resolution.proposedAt} + ${resolution.disputeWindowHours} * 3600000 <= ${now.getTime()}`
 			)
 		)
 		.all();
@@ -91,8 +89,8 @@ export function acceptExpiredProposals(db: Db, now: Date) {
 					.where(and(eq(resolution.marketId, r.marketId), eq(resolution.status, 'pending')))
 					.run();
 				if (accepted.changes === 0) return;
-				adjustBalance(tx, r.proposerId, RESOLUTION_BOND, 'bond_return', r.marketId);
-				adjustReputation(tx, r.proposerId, REPUTATION_GAIN);
+				adjustBalance(tx, r.proposerId, r.bond, 'bond_return', r.marketId);
+				adjustReputation(tx, r.proposerId, getSettings(tx).reputationGain);
 				settleMarket(tx, r.marketId, r.outcome, now);
 			},
 			{ behavior: 'immediate' }
@@ -127,10 +125,11 @@ export function decideDispute(
 
 			const upheld = input.outcome === r.outcome;
 			const [winner, loser] = upheld ? [r.proposerId, r.disputerId] : [r.disputerId, r.proposerId];
-			adjustBalance(tx, winner, RESOLUTION_BOND, 'bond_return', m.id);
-			adjustBalance(tx, winner, RESOLUTION_BOND, 'bond_reward', m.id);
-			adjustReputation(tx, winner, REPUTATION_GAIN);
-			adjustReputation(tx, loser, -REPUTATION_LOSS);
+			const settings = getSettings(tx);
+			adjustBalance(tx, winner, r.bond, 'bond_return', m.id);
+			adjustBalance(tx, winner, r.bond, 'bond_reward', m.id);
+			adjustReputation(tx, winner, settings.reputationGain);
+			adjustReputation(tx, loser, -settings.reputationLoss);
 
 			tx.update(resolution)
 				.set({
