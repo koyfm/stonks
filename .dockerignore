@@ -1,0 +1,14 @@
+.git
+.github
+.svelte-kit
+.direnv
+node_modules
+build
+result
+test-results
+playwright-report
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal

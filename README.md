@@ -13,6 +13,14 @@ Configuration is read from the environment at startup (see [`.env.example`](.env
 | `BETTER_AUTH_SECRET` | Random secret, e.g. from `openssl rand -base64 32`.             |
 | `AUTH_RATE_LIMIT`    | Optional. Set to `off` to disable login rate limiting.          |
 
+With Docker:
+
+```sh
+docker run -d -p 3000:3000 -v stonks:/data \
+  -e ORIGIN=http://localhost:3000 -e BETTER_AUTH_SECRET=... \
+  ghcr.io/koyfm/stonks:latest
+```
+
 With Nix:
 
 ```sh

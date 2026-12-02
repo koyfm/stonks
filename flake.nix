@@ -36,6 +36,7 @@
             runHook preInstall
 
             mkdir -p $out/share/stonks
+            npm prune --omit=dev --no-audit --no-fund
             cp -r build $out/share/stonks/build
             cp -r node_modules $out/share/stonks/node_modules
             cp package.json $out/share/stonks/package.json
