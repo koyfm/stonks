@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Clock } from '@lucide/svelte';
 	import Gem from '#lib/components/Gem.svelte';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
 	import { credits, dateTime } from '#lib/format.ts';
@@ -38,7 +39,10 @@
 							{credits(price * t.shares)})
 						</span>
 					</span>
-					<span class="text-muted">{dateTime(t.createdAt)}</span>
+					<span class="whitespace-nowrap text-muted">
+						<Clock class="inline size-3.5 align-[-0.15em]" />
+						{dateTime(t.createdAt)}
+					</span>
 				</li>
 			{/each}
 		</ul>

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import Gem from '#lib/components/Gem.svelte';
 	import Rep from '#lib/components/Rep.svelte';
-	import { X } from '@lucide/svelte';
+	import { Clock, X } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { credits, dateTime } from '#lib/format.ts';
+	import { credits, dateTime, signed, trend } from '#lib/format.ts';
 	import { ledgerReasons } from '#lib/ledger.ts';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
 	import type { PageProps } from './$types';
@@ -16,7 +16,6 @@
 	const account = $derived(data.account!);
 	const cost = $derived(data.positions.reduce((s, p) => s + p.cost, 0));
 	const pnl = $derived(data.positions.reduce((s, p) => s + p.value - p.cost, 0));
-	const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + credits(Math.abs(n));
 </script>
 
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -40,12 +39,7 @@
 	</div>
 	<div class="card p-5">
 		<div class="text-sm text-muted">Unrealized profit/loss</div>
-		<div
-			class={[
-				'mt-1 flex items-center gap-2 text-3xl font-bold',
-				pnl > 0 ? 'text-yes' : pnl < 0 && 'text-no'
-			]}
-		>
+		<div class={['mt-1 flex items-center gap-2 text-3xl font-bold', trend(pnl)]}>
 			<Gem class="size-7" />
 			{signed(pnl)}
 		</div>
@@ -105,12 +99,7 @@
 						<td class="text-right font-semibold">
 							<Gem class="size-3.5" />
 							{credits(p.value)}
-							<span
-								class={[
-									'block text-xs',
-									p.value > p.cost ? 'text-yes' : p.value < p.cost ? 'text-no' : 'text-muted'
-								]}
-							>
+							<span class={['block text-xs', trend(p.value - p.cost)]}>
 								{signed(p.value - p.cost)}
 								({signed(Math.round(((p.value - p.cost) / p.cost) * 100))}%)
 							</span>
@@ -182,8 +171,11 @@
 								</a>
 							{/if}
 						</td>
-						<td class="text-muted">{dateTime(entry.createdAt)}</td>
-						<td class={['text-right font-semibold', entry.amount > 0 ? 'text-yes' : 'text-fg']}>
+						<td class="whitespace-nowrap text-muted">
+							<Clock class="inline size-3.5 align-[-0.15em]" />
+							{dateTime(entry.createdAt)}
+						</td>
+						<td class={['text-right font-semibold', trend(entry.amount)]}>
 							<Gem class="size-3.5" />
 							{signed(entry.amount)}
 						</td>
