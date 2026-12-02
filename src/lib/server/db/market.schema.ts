@@ -12,6 +12,9 @@ const userRef = (name: string) =>
 		.notNull()
 		.references(() => user.id, { onDelete: 'cascade' });
 
+export const outcomes = ['yes', 'no'] as const;
+export type Outcome = (typeof outcomes)[number];
+
 export const roles = ['user', 'resolver', 'admin'] as const;
 export type Role = (typeof roles)[number];
 
@@ -37,9 +40,30 @@ export const ledger = sqliteTable(
 	{
 		id: integer('id').primaryKey({ autoIncrement: true }),
 		userId: userRef('user_id'),
+		marketId: text('market_id').references(() => market.id, { onDelete: 'set null' }),
 		amount: integer('amount').notNull(),
 		kind: text('kind', { enum: ledgerKinds }).notNull(),
 		createdAt: createdAt()
 	},
 	(t) => [index('ledger_user_idx').on(t.userId, t.createdAt)]
+);
+
+export const marketStatuses = ['open', 'proposed', 'disputed', 'resolved'] as const;
+export type MarketStatus = (typeof marketStatuses)[number];
+
+export const market = sqliteTable(
+	'market',
+	{
+		id: text('id').primaryKey(),
+		question: text('question').notNull(),
+		rules: text('rules').notNull(),
+		creatorId: userRef('creator_id'),
+		createdAt: createdAt(),
+		closesAt: timestamp('closes_at').notNull(),
+		status: text('status', { enum: marketStatuses }).notNull().default('open'),
+		outcome: text('outcome', { enum: outcomes }),
+		resolvedAt: timestamp('resolved_at'),
+		volume: integer('volume').notNull().default(0)
+	},
+	(t) => [index('market_status_idx').on(t.status, t.closesAt)]
 );

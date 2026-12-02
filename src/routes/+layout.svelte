@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { Plus } from '@lucide/svelte';
+	import { Plus, Search } from '@lucide/svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import AccountMenu from '#lib/components/AccountMenu.svelte';
 	import Gem from '#lib/components/Gem.svelte';
@@ -30,6 +31,20 @@
 			<img src={favicon} alt="" class="size-8" />
 			<span class="hidden sm:inline">Stonks</span>
 		</a>
+
+		<form action={resolve('/')} class="relative max-w-md min-w-0 flex-1">
+			<Search
+				class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
+			/>
+			<input
+				name="q"
+				type="search"
+				placeholder="Search markets"
+				aria-label="Search markets"
+				value={page.url.pathname === '/' ? (page.url.searchParams.get('q') ?? '') : ''}
+				class="w-full rounded-lg border border-transparent bg-subtle py-2 pr-3 pl-9 text-sm placeholder:text-faint focus:border-accent focus:bg-surface focus:ring-0"
+			/>
+		</form>
 
 		<nav class="ml-auto flex items-center gap-1 sm:gap-2">
 			{#if data.account}

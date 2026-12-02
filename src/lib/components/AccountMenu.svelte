@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Rep from './Rep.svelte';
-	import { LogOut } from '@lucide/svelte';
+	import { LogOut, SquarePlus } from '@lucide/svelte';
+	import { resolve } from '$app/paths';
 	import { DropdownMenu } from 'bits-ui';
 
 	let { name, reputation, role }: { name: string; reputation: number; role: string } = $props();
@@ -34,6 +35,13 @@
 				</div>
 			</div>
 			<div class="pt-1.5">
+				<DropdownMenu.Item class="menu-item md:hidden">
+					{#snippet child({ props })}
+						<a href={resolve('/(app)/create')} {...props}>
+							<SquarePlus class="size-4" /> Create market
+						</a>
+					{/snippet}
+				</DropdownMenu.Item>
 				<DropdownMenu.Item class="menu-item text-no" onSelect={() => logout?.requestSubmit()}>
 					<LogOut class="size-4" /> Log out
 				</DropdownMenu.Item>

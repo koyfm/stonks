@@ -34,7 +34,13 @@ export function ensureProfile(db: Db, userId: string) {
 	return getProfile(db, userId);
 }
 
-export function adjustBalance(db: Db, userId: string, amount: number, kind: LedgerKind) {
+export function adjustBalance(
+	db: Db,
+	userId: string,
+	amount: number,
+	kind: LedgerKind,
+	marketId?: string
+) {
 	if (!Number.isInteger(amount)) throw new Error(`Non-integer credit amount ${amount}`);
 	if (amount === 0) return;
 	const updated = db
@@ -43,7 +49,7 @@ export function adjustBalance(db: Db, userId: string, amount: number, kind: Ledg
 		.where(sql`${profile.userId} = ${userId} and ${profile.balance} + ${amount} >= 0`)
 		.run();
 	if (updated.changes === 0) throw new UserError('Not enough credits');
-	db.insert(ledger).values({ userId, amount, kind }).run();
+	db.insert(ledger).values({ userId, amount, kind, marketId }).run();
 }
 
 export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
