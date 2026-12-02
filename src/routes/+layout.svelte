@@ -6,6 +6,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import AccountMenu from '#lib/components/AccountMenu.svelte';
 	import Gem from '#lib/components/Gem.svelte';
+	import DevUserSwitcher from '#lib/components/DevUserSwitcher.svelte';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 	import { credits } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
@@ -47,6 +48,9 @@
 		</form>
 
 		<nav class="ml-auto flex items-center gap-1 sm:gap-2">
+			{#if data.devUsers.length}
+				<DevUserSwitcher users={data.devUsers} current={data.account?.name ?? null} />
+			{/if}
 			{#if data.account}
 				{#if data.account.role !== 'user'}
 					<a href={resolve('/(app)/disputes')} class="btn-ghost hidden md:inline-flex">Disputes</a>

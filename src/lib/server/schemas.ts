@@ -52,3 +52,5 @@ export const SignUpForm = v.object({
 	email,
 	password
 });
+
+export const SwitchUserForm = v.object({ email, redirectTo: v.optional(v.string()) });
