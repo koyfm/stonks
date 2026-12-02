@@ -1,0 +1,143 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@plugin '@tailwindcss/forms';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+	--color-page: var(--page);
+	--color-surface: var(--surface);
+	--color-subtle: var(--subtle);
+	--color-line: var(--line);
+	--color-fg: var(--fg);
+	--color-muted: var(--muted);
+	--color-faint: var(--faint);
+	--color-accent: var(--accent);
+	--color-accent-hover: var(--accent-hover);
+	--color-yes: var(--yes);
+	--color-no: var(--no);
+	--color-warn: var(--warn);
+	--font-sans:
+		'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+:root {
+	color-scheme: light;
+	--page: #ffffff;
+	--surface: #ffffff;
+	--subtle: #f2f4f7;
+	--line: #e4e7ec;
+	--fg: #101828;
+	--muted: #667085;
+	--faint: #98a2b3;
+	--accent: #1652f0;
+	--accent-hover: #0f43d1;
+	--yes: #16a34a;
+	--no: #e23d3d;
+	--warn: #d97706;
+}
+
+.dark {
+	color-scheme: dark;
+	--page: #111820;
+	--surface: #18212b;
+	--subtle: #222d39;
+	--line: #2b3846;
+	--fg: #e8edf2;
+	--muted: #8d9aa8;
+	--faint: #5f6e7d;
+	--accent: #3b74f6;
+	--accent-hover: #5287ff;
+	--yes: #2bb45f;
+	--no: #f0524f;
+	--warn: #f59e0b;
+}
+
+@layer base {
+	body {
+		@apply bg-page text-fg antialiased;
+		font-variant-numeric: tabular-nums;
+	}
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-accent;
+	}
+	input[type='number'] {
+		appearance: textfield;
+	}
+	input[type='number']::-webkit-inner-spin-button,
+	input[type='number']::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+	::selection {
+		@apply bg-accent/25;
+	}
+}
+
+@utility btn {
+	@apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+	@apply btn bg-accent text-white hover:bg-accent-hover;
+}
+
+@utility btn-secondary {
+	@apply btn bg-subtle text-fg hover:bg-line;
+}
+
+@utility btn-yes {
+	@apply btn bg-yes/12 text-yes hover:bg-yes hover:text-white;
+}
+
+@utility btn-no {
+	@apply btn bg-no/12 text-no hover:bg-no hover:text-white;
+}
+
+@utility btn-ghost {
+	@apply btn px-3 font-medium text-muted hover:bg-subtle hover:text-fg;
+}
+
+@utility card {
+	@apply rounded-xl border border-line bg-surface;
+}
+
+@utility card-title {
+	@apply text-base font-semibold;
+}
+
+@utility input {
+	@apply w-full rounded-lg border-line bg-surface text-sm text-fg placeholder:text-faint focus:border-accent focus:ring-1 focus:ring-accent;
+}
+
+@utility tab {
+	@apply -mb-px border-b-2 border-transparent pb-2.5 text-sm font-semibold text-muted transition-colors hover:text-fg;
+}
+
+@utility tab-active {
+	@apply border-fg text-fg;
+}
+
+@utility menu-item {
+	@apply flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm outline-none select-none hover:bg-subtle data-highlighted:bg-subtle;
+}
+
+@utility notice {
+	@apply rounded-lg px-3 py-2 text-sm;
+}
+
+@utility notice-error {
+	@apply notice bg-no/10 text-no;
+}
+
+@utility notice-success {
+	@apply notice bg-yes/10 text-yes;
+}
+
+@utility label {
+	@apply text-sm font-semibold;
+}
+
+.muted-table th {
+	@apply py-3 text-xs font-medium tracking-wide text-muted uppercase;
+}

@@ -10,7 +10,7 @@ const config = {
 		'prettier-plugin-organize-imports'
 	],
 	overrides: [{ files: '*.svelte', options: { parser: 'svelte' } }],
-	tailwindStylesheet: './src/routes/layout.css'
+	tailwindStylesheet: './src/app.css'
 };
 
 export default config;
