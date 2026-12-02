@@ -24,7 +24,7 @@
           version = (builtins.fromJSON (builtins.readFile ./package.json)).version;
           inherit src;
 
-          npmDepsHash = "sha256-AulB2ZTDlGjm32+MnAw0tTIRh2UGaImroFlAVkgvHo4=";
+          npmDepsHash = "sha256-tAKzphBIF/UouwCKNdIj0VD3gmKEOetM7j3QhFu1vZ8=";
 
           nativeBuildInputs = with pkgs; [
             makeWrapper

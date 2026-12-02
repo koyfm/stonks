@@ -24,8 +24,11 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 # Playwright
 test-results
+playwright-report
 # SQLite
 *.db
+*.db-shm
+*.db-wal
 
 # Nix
 result
