@@ -19,6 +19,7 @@
 			closesAt: Date;
 			status: MarketStatus;
 			outcome: Outcome | null;
+			hasImage: boolean;
 		};
 		now: Date;
 	} = $props();

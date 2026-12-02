@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
+	import ImagePicker from './ImagePicker.svelte';
 
 	let { form }: PageProps = $props();
 
@@ -29,7 +30,9 @@
 		Ask a yes/no question. Trading stops at the closing time, then anyone can propose the outcome.
 	</p>
 
-	<form method="post" use:enhance class="mt-6 space-y-5 card p-6">
+	<form method="post" enctype="multipart/form-data" use:enhance class="mt-6 space-y-5 card p-6">
+		<ImagePicker />
+
 		<label class="block">
 			<span class="label">Question</span>
 			<input

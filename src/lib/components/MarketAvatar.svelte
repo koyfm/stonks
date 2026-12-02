@@ -1,5 +1,8 @@
 <script lang="ts">
-	let { market, size = 'sm' }: { market: { question: string }; size?: 'sm' | 'lg' } = $props();
+	let {
+		market,
+		size = 'sm'
+	}: { market: { id: string; question: string; hasImage: boolean }; size?: 'sm' | 'lg' } = $props();
 
 	const palette = [
 		'from-blue-500 to-cyan-400',
@@ -19,13 +22,22 @@
 	const box = $derived(size === 'sm' ? 'size-10' : 'size-16');
 </script>
 
-<div
-	class={[
-		'flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br font-bold text-white',
-		palette[Math.abs(hash) % palette.length],
-		box,
-		size === 'sm' ? 'text-lg' : 'text-3xl'
-	]}
->
-	{initial}
-</div>
+{#if market.hasImage}
+	<img
+		src="/market/{market.id}/image"
+		alt=""
+		class={['shrink-0 rounded-lg object-cover', box]}
+		loading="lazy"
+	/>
+{:else}
+	<div
+		class={[
+			'flex shrink-0 items-center justify-center rounded-lg bg-gradient-to-br font-bold text-white',
+			palette[Math.abs(hash) % palette.length],
+			box,
+			size === 'sm' ? 'text-lg' : 'text-3xl'
+		]}
+	>
+		{initial}
+	</div>
+{/if}

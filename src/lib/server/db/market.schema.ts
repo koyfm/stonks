@@ -1,5 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+	blob,
+	check,
+	index,
+	integer,
+	primaryKey,
+	sqliteTable,
+	text
+} from 'drizzle-orm/sqlite-core';
 import { user } from './auth.schema.ts';
 
 const timestamp = (name: string) => integer(name, { mode: 'timestamp_ms' });
@@ -74,7 +82,8 @@ export const market = sqliteTable(
 		outcome: text('outcome', { enum: outcomes }),
 		resolvedAt: timestamp('resolved_at'),
 		lastPrice: integer('last_price'),
-		volume: integer('volume').notNull().default(0)
+		volume: integer('volume').notNull().default(0),
+		hasImage: integer('has_image', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [index('market_status_idx').on(t.status, t.closesAt)]
 );
@@ -156,4 +165,12 @@ export const resolution = sqliteTable('resolution', {
 	disputedAt: timestamp('disputed_at'),
 	deciderId: text('decider_id').references(() => user.id, { onDelete: 'set null' }),
 	decidedAt: timestamp('decided_at')
+});
+
+export const marketImage = sqliteTable('market_image', {
+	marketId: text('market_id')
+		.primaryKey()
+		.references(() => market.id, { onDelete: 'cascade' }),
+	type: text('type').notNull(),
+	data: blob('data', { mode: 'buffer' }).notNull()
 });
