@@ -18,6 +18,23 @@
 	const pnl = $derived(data.positions.reduce((s, p) => s + p.value - p.cost, 0));
 </script>
 
+<div class="mb-6 flex items-center gap-4">
+	<div
+		class="flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-accent to-fuchsia-500 text-2xl font-semibold text-white"
+	>
+		{account.name.slice(0, 1).toUpperCase()}
+	</div>
+	<div>
+		<h1 class="text-2xl font-bold">{account.name}</h1>
+		<div class="text-sm text-muted">
+			{data.email}
+			{#if account.role !== 'user'}
+				· <span class="capitalize">{account.role}</span>
+			{/if}
+		</div>
+	</div>
+</div>
+
 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 	<div class="card p-5">
 		<div class="text-sm text-muted">Portfolio</div>

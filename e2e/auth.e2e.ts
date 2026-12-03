@@ -25,14 +25,14 @@ test('sign up, log out and log back in', async ({ page }) => {
 });
 
 test('protected pages send you to log in and back', async ({ page, user }) => {
-	await page.goto('/portfolio');
-	await expect(page).toHaveURL('/login?redirectTo=%2Fportfolio');
+	await page.goto('/profile');
+	await expect(page).toHaveURL('/login?redirectTo=%2Fprofile');
 
 	const { email } = await user('Returning');
 	await page.getByPlaceholder('Email').fill(email);
 	await page.getByPlaceholder('Password').fill(PASSWORD);
 	await page.getByRole('button', { name: 'Log in' }).click();
-	await expect(page).toHaveURL('/portfolio');
+	await expect(page).toHaveURL('/profile');
 });
 
 test('login ignores redirects to other sites', async ({ page, user }) => {

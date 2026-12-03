@@ -47,7 +47,7 @@ test('an admin manages roles, credits and reputation', async ({ user }) => {
 test('a banned user is signed out and cannot sign in', async ({ user }) => {
 	const admin = await user('Warden', 'admin');
 	const troll = await user('Troll');
-	await troll.page.goto('/portfolio');
+	await troll.page.goto('/profile');
 	await expect(troll.page.getByText('Open orders')).toBeVisible();
 
 	await openUser(admin, troll);
@@ -64,7 +64,7 @@ test('a banned user is signed out and cannot sign in', async ({ user }) => {
 
 	await admin.page.getByRole('button', { name: 'Unban' }).click();
 	await troll.page.getByRole('button', { name: 'Log in' }).click();
-	await expect(troll.page).toHaveURL('/portfolio');
+	await expect(troll.page).toHaveURL('/profile');
 });
 
 test('an admin deletes an unused account', async ({ user }) => {

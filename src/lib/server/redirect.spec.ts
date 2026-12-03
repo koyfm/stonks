@@ -5,7 +5,7 @@ const url = new URL('http://localhost:3000/login');
 
 describe('safeRedirect', () => {
 	it.each([
-		['/portfolio', '/portfolio'],
+		['/profile', '/profile'],
 		['/market/x?outcome=no', '/market/x?outcome=no'],
 		[null, '/'],
 		['//evil.example', '/'],

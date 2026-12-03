@@ -59,7 +59,7 @@
 					<a href={resolve('/(app)/admin')} class="btn-ghost hidden md:inline-flex">Admin</a>
 				{/if}
 				<a
-					href={resolve('/(app)/portfolio')}
+					href={resolve('/(app)/profile')}
 					class="hidden rounded-lg px-3 py-1 text-center leading-tight hover:bg-subtle lg:block"
 				>
 					<span class="block text-xs text-muted">Portfolio</span>
@@ -69,7 +69,7 @@
 					</span>
 				</a>
 				<a
-					href={resolve('/(app)/portfolio')}
+					href={resolve('/(app)/profile')}
 					class="hidden rounded-lg px-3 py-1 text-center leading-tight hover:bg-subtle sm:block"
 				>
 					<span class="block text-xs text-muted">Credits</span>

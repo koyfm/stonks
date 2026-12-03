@@ -36,10 +36,10 @@ test('logging in again reuses the account', async ({ page, ssoIdentity }) => {
 
 test('SSO login returns to the requested page', async ({ page, ssoIdentity }) => {
 	await ssoIdentity(identity('Ssoredirect'));
-	await page.goto('/portfolio');
-	await expect(page).toHaveURL('/login?redirectTo=%2Fportfolio');
+	await page.goto('/profile');
+	await expect(page).toHaveURL('/login?redirectTo=%2Fprofile');
 	await page.getByRole('button', { name: 'Continue with MockID' }).click();
-	await expect(page).toHaveURL('/portfolio');
+	await expect(page).toHaveURL('/profile');
 });
 
 test('SSO does not take over an existing password account', async ({ page, ssoIdentity, user }) => {
