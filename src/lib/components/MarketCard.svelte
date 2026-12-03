@@ -2,9 +2,11 @@
 	import { resolve } from '$app/paths';
 	import { date, volume } from '#lib/format.ts';
 	import { outcomeLabel } from '#lib/outcome.ts';
+	import type { PricePoint } from '#lib/history.ts';
 	import type { MarketStatus, Outcome } from '#lib/server/db/market.schema.ts';
 	import Gauge from './Gauge.svelte';
 	import MarketAvatar from './MarketAvatar.svelte';
+	import Sparkline from './Sparkline.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 
 	let {
@@ -20,6 +22,7 @@
 			status: MarketStatus;
 			outcome: Outcome | null;
 			hasImage: boolean;
+			history: PricePoint[];
 		};
 		now: Date;
 	} = $props();
@@ -28,7 +31,7 @@
 </script>
 
 <article
-	class="group relative flex h-44 flex-col card p-4 transition hover:border-faint/60 hover:shadow-lg hover:shadow-black/5"
+	class="group relative flex h-52 flex-col card p-4 transition hover:border-faint/60 hover:shadow-lg hover:shadow-black/5"
 >
 	<div class="flex items-start gap-3">
 		<MarketAvatar {market} />
@@ -42,6 +45,12 @@
 			<Gauge chance={market.chance} />
 		{/if}
 	</div>
+
+	{#if !ended}
+		<div class="mt-auto pt-2">
+			<Sparkline history={market.history} end={now} current={market.chance} />
+		</div>
+	{/if}
 
 	<div class="relative mt-auto">
 		{#if market.status === 'resolved'}

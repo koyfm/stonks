@@ -1,4 +1,4 @@
-import type { PricePoint } from '#lib/history.ts';
+import { downsample, type PricePoint } from '#lib/history.ts';
 import { outcomePrice } from '#lib/outcome.ts';
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
@@ -24,6 +24,8 @@ function openOrdersByMarket(db: Db, marketIds: string[]) {
 	}
 	return byMarket;
 }
+
+const SPARKLINE_POINTS = 40;
 
 export function priceHistory(db: Db, marketIds: string[]) {
 	const byMarket = new Map<string, PricePoint[]>();
@@ -56,11 +58,14 @@ export function listMarkets(db: Db, filter: 'active' | 'resolved') {
 			desc(market.createdAt)
 		)
 		.all();
-	const books = openOrdersByMarket(
-		db,
-		rows.map((m) => m.id)
-	);
-	return rows.map((m) => ({ ...m, chance: chance(books.get(m.id) ?? [], m.lastPrice) }));
+	const ids = rows.map((m) => m.id);
+	const books = openOrdersByMarket(db, ids);
+	const history = priceHistory(db, ids);
+	return rows.map((m) => ({
+		...m,
+		chance: chance(books.get(m.id) ?? [], m.lastPrice),
+		history: downsample(history.get(m.id) ?? [], SPARKLINE_POINTS)
+	}));
 }
 
 function slugify(text: string) {

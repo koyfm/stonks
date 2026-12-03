@@ -27,4 +27,8 @@ test('the price chart shows the traded price over time', async ({ user }) => {
 		'aria-pressed',
 		'true'
 	);
+
+	await bob.page.goto('/');
+	const card = bob.page.getByRole('article').filter({ hasText: question });
+	await expect(card.locator('svg path').first()).toBeVisible();
 });
