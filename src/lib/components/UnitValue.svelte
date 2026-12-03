@@ -1,9 +1,7 @@
 <script lang="ts">
-	import Gem from './Gem.svelte';
-	import Rep from './Rep.svelte';
 	import { credits, trend } from '#lib/format.ts';
 	import type { SettingUnit } from '#lib/settings.ts';
-	import { Clock } from '@lucide/svelte';
+	import { unitIcons } from './unit-icons.ts';
 
 	let {
 		value,
@@ -21,12 +19,9 @@
 		signed && typeof value === 'number' && trend(value)
 	]}
 >
-	{#if unit === 'credits'}
-		<Gem class="size-3.5" />
-	{:else if unit === 'reputation'}
-		<Rep class="size-3.5" />
-	{:else if unit === 'hours'}
-		<Clock class="inline size-3.5 align-[-0.15em] text-muted" />
+	{#if unit}
+		{@const Icon = unitIcons[unit]}
+		<Icon class="inline size-3.5 align-[-0.15em] text-muted" />
 	{/if}
 	{sign}{number}{unit === 'hours' ? 'h' : ''}
 </span>

@@ -14,6 +14,16 @@ export function percent(chance: number) {
 	return `${Math.round(chance)}%`;
 }
 
+const sizeUnits = ['B', 'KB', 'MB', 'GB'];
+
+export function fileSize(bytes: number) {
+	const unit = Math.min(
+		Math.floor(Math.log(Math.max(bytes, 1)) / Math.log(1024)),
+		sizeUnits.length - 1
+	);
+	return `${Math.round((bytes / 1024 ** unit) * 10) / 10} ${sizeUnits[unit]}`;
+}
+
 export const time = (d: Date) => d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
 
 export const shortDate = (d: Date) =>

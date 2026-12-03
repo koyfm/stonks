@@ -1,6 +1,6 @@
 import type { SettingKey } from './config.ts';
 
-export type SettingUnit = 'credits' | 'hours' | 'reputation';
+export type SettingUnit = 'credits' | 'hours' | 'reputation' | 'backups';
 
 export const settingFields: Record<
 	SettingKey,
@@ -53,6 +53,18 @@ export const settingFields: Record<
 		hint: 'For a wrong proposal or dispute',
 		min: 0,
 		unit: 'reputation'
+	},
+	backupIntervalHours: {
+		label: 'Backup interval',
+		hint: 'Time between automatic backups, 0 turns them off',
+		min: 0,
+		unit: 'hours'
+	},
+	backupKeep: {
+		label: 'Backups to keep',
+		hint: 'Of automatic backups and of those saved before an import. Manual backups are kept until deleted.',
+		min: 1,
+		unit: 'backups'
 	}
 };
 
@@ -71,5 +83,10 @@ export const settingGroups: { title: string; description: string; keys: SettingK
 		title: 'Reputation',
 		description: 'Who can resolve markets and how reputation changes.',
 		keys: ['startingReputation', 'minReputationToResolve', 'reputationGain', 'reputationLoss']
+	},
+	{
+		title: 'Backups',
+		description: 'Saved in the backups folder next to the database.',
+		keys: ['backupIntervalHours', 'backupKeep']
 	}
 ];

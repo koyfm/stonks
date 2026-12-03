@@ -8,7 +8,7 @@ RUN VERSION=$VERSION npm run build && npm prune --omit=dev
 
 FROM node:24-slim
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000 DATABASE_URL=/data/stonks.db
+ENV NODE_ENV=production PORT=3000 DATABASE_URL=/data/stonks.db BODY_SIZE_LIMIT=100M
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules node_modules
 COPY --from=build /app/build build

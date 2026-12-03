@@ -16,7 +16,8 @@
 			href: resolve('/(app)/admin/settings'),
 			routes: ['/(app)/admin/settings']
 		},
-		{ label: 'Audit log', href: resolve('/(app)/admin/audit'), routes: ['/(app)/admin/audit'] }
+		{ label: 'Audit log', href: resolve('/(app)/admin/audit'), routes: ['/(app)/admin/audit'] },
+		{ label: 'Data', href: resolve('/(app)/admin/data'), routes: ['/(app)/admin/data'] }
 	];
 </script>
 

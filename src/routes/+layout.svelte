@@ -8,6 +8,7 @@
 	import Gem from '#lib/components/Gem.svelte';
 	import DevUserSwitcher from '#lib/components/DevUserSwitcher.svelte';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import Toaster from '#lib/components/Toaster.svelte';
 	import { credits } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 	import { ModeWatcher } from 'mode-watcher';
@@ -27,6 +28,7 @@
 </svelte:head>
 
 <ModeWatcher />
+<Toaster />
 
 <header class="sticky top-0 z-20 border-b border-line bg-page/85 backdrop-blur">
 	<div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6">

@@ -193,7 +193,10 @@ export const auditActions = [
 	'delete_user',
 	'settings',
 	'cancel_market',
-	'delete_market'
+	'delete_market',
+	'export',
+	'import',
+	'delete_backup'
 ] as const;
 export type AuditAction = (typeof auditActions)[number];
 

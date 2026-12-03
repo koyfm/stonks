@@ -10,7 +10,9 @@ export const DEFAULT_SETTINGS = {
 	startingReputation: 10,
 	minReputationToResolve: 5,
 	reputationGain: 1,
-	reputationLoss: 5
+	reputationLoss: 5,
+	backupIntervalHours: 24,
+	backupKeep: 7
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;

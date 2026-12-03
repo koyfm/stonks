@@ -33,3 +33,6 @@ playwright-report
 # Nix
 result
 .direnv
+
+# Backups
+backups

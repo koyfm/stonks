@@ -7,7 +7,7 @@ import type { Db } from '../db/types.ts';
 
 export function record(
 	db: Db,
-	entry: { actorId: string; action: AuditAction; details: AuditDetails; targetId?: string }
+	entry: { actorId: string | null; action: AuditAction; details: AuditDetails; targetId?: string }
 ) {
 	db.insert(audit).values(entry).run();
 }

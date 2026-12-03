@@ -1,10 +1,9 @@
 <script lang="ts">
-	import Gem from '#lib/components/Gem.svelte';
-	import Rep from '#lib/components/Rep.svelte';
 	import { DEFAULT_SETTINGS, type SettingKey } from '#lib/config.ts';
+	import { unitIcons } from '#lib/components/unit-icons.ts';
 	import { settingFields, settingGroups } from '#lib/settings.ts';
 	import { enhance } from '$app/forms';
-	import { Clock, RotateCcw } from '@lucide/svelte';
+	import { RotateCcw } from '@lucide/svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -39,6 +38,7 @@
 					<div class="divide-y divide-line">
 						{#each group.keys as key (key)}
 							{@const field = settingFields[key]}
+							{@const Icon = unitIcons[field.unit]}
 							<label
 								class={[
 									'flex flex-col gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between',
@@ -62,13 +62,7 @@
 									<span
 										class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint"
 									>
-										{#if field.unit === 'credits'}
-											<Gem class="size-4" />
-										{:else if field.unit === 'reputation'}
-											<Rep class="size-4" />
-										{:else}
-											<Clock class="size-4 text-muted" />
-										{/if}
+										<Icon class="size-4 text-muted" />
 									</span>
 									<input
 										name={key}

@@ -46,7 +46,8 @@
             makeWrapper ${pkgs.nodejs}/bin/node $out/bin/stonks \
               --add-flags "$out/share/stonks/build" \
               --chdir "$out/share/stonks" \
-              --set NODE_ENV production
+              --set NODE_ENV production \
+              --set-default BODY_SIZE_LIMIT 100M
 
             runHook postInstall
           '';
