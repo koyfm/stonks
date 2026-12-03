@@ -14,7 +14,7 @@
 		const error = page.url.searchParams.get('error');
 		if (!error) return null;
 		if (error === 'account_not_linked')
-			return 'An account with this email already exists. Log in with your password instead.';
+			return 'An account with this email already exists. Log in with your password, then connect it from your profile.';
 		return 'Single sign-on failed, please try again';
 	});
 

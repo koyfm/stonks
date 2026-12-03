@@ -71,6 +71,12 @@ export const auth = betterAuth({
 	secret: building ? crypto.randomUUID().repeat(2) : BETTER_AUTH_SECRET,
 	database: drizzleAdapter(db, { provider: 'sqlite' }),
 	emailAndPassword: { enabled: authOptions.passwordLogin },
+	account: {
+		accountLinking: {
+			trustedProviders: sso ? [SSO_PROVIDER_ID] : [],
+			requireLocalEmailVerified: true
+		}
+	},
 	rateLimit: { enabled: AUTH_RATE_LIMIT },
 	telemetry: { enabled: false },
 	databaseHooks: {
