@@ -26,3 +26,10 @@ export const expireProposal = (marketId: string) =>
 export const balance = (userId: string) =>
 	(db().prepare('select balance from profile where user_id = ?').get(userId) as { balance: number })
 		.balance;
+
+export const accountsFor = (email: string) =>
+	db()
+		.prepare(
+			'select user.id as userId, account.provider_id as providerId from user join account on account.user_id = user.id where user.email = ? order by account.provider_id'
+		)
+		.all(email) as { userId: string; providerId: string }[];

@@ -1,26 +1,42 @@
 import { UserError } from '#lib/server/accounts.ts';
-import { auth } from '#lib/server/auth.ts';
+import { auth, authOptions } from '#lib/server/auth.ts';
 import { formValues, parse } from '#lib/server/forms.ts';
 import { safeRedirect } from '#lib/server/redirect.ts';
 import { SignInForm, SignUpForm } from '#lib/server/schemas.ts';
+import { SSO_PROVIDER_ID } from '#lib/server/sso.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
 import type { Actions, PageServerLoad } from './$types';
 
 const target = (url: URL) => safeRedirect(url.searchParams.get('redirectTo'), url);
 
+async function ssoUrl(url: URL) {
+	const result = await auth.api.signInSocial({
+		body: { provider: SSO_PROVIDER_ID, callbackURL: target(url), errorCallbackURL: '/login' }
+	});
+	return result.url;
+}
+
 export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, target(url));
+	return { ssoName: authOptions.sso?.name, passwordLogin: authOptions.passwordLogin };
 };
 
-const failure = (mode: 'signIn' | 'signUp', error: unknown) => {
+type Mode = 'signIn' | 'signUp';
+
+const formError = (status: number, mode: Mode, message: string) => fail(status, { mode, message });
+
+const failure = (mode: Mode, error: unknown) => {
 	if (error instanceof UserError || error instanceof APIError)
-		return fail(400, { mode, message: error.message || 'Something went wrong' });
+		return formError(400, mode, error.message || 'Something went wrong');
 	throw error;
 };
 
+const passwordDisabled = (mode: Mode) => formError(403, mode, 'Password login is disabled');
+
 export const actions: Actions = {
 	signIn: async ({ request, url }) => {
+		if (!authOptions.passwordLogin) return passwordDisabled('signIn');
 		const values = await formValues(request);
 		try {
 			await auth.api.signInEmail({ body: parse(SignInForm, values) });
@@ -30,6 +46,7 @@ export const actions: Actions = {
 		redirect(303, target(url));
 	},
 	signUp: async ({ request, url }) => {
+		if (!authOptions.passwordLogin) return passwordDisabled('signUp');
 		const values = await formValues(request);
 		try {
 			await auth.api.signUpEmail({ body: parse(SignUpForm, values) });
@@ -37,5 +54,16 @@ export const actions: Actions = {
 			return failure('signUp', error);
 		}
 		redirect(303, target(url));
+	},
+	sso: async ({ url }) => {
+		if (!authOptions.sso) return formError(404, 'signIn', 'SSO is not configured');
+		let location: string | undefined;
+		try {
+			location = await ssoUrl(url);
+		} catch (error) {
+			return failure('signIn', error);
+		}
+		if (!location) return formError(500, 'signIn', 'Could not start SSO login');
+		redirect(303, location, { external: true });
 	}
 };

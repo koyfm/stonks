@@ -7,6 +7,8 @@ const required = (name: string) => (value: string | undefined) => {
 	throw new Error(`${name} is not set`);
 };
 
+const optional = (value: string | undefined) => value ?? '';
+
 export const variables = defineEnvVars({
 	DATABASE_URL: {
 		description: 'The database connection string.',
@@ -25,5 +27,25 @@ export const variables = defineEnvVars({
 		description:
 			'Set to `off` to disable rate limiting of logins and sign-ups, e.g. for e2e tests.',
 		schema: (value: string | undefined) => value !== 'off'
+	},
+	AUTH_PASSWORD_LOGIN: {
+		description:
+			'Set to `off` to disable email and password login. Requires OIDC to be configured.',
+		schema: optional
+	},
+	OIDC_ISSUER: {
+		description:
+			'Issuer URL of an OpenID Connect provider (PocketID, Authentik, Keycloak, ...) to enable SSO login.',
+		schema: optional
+	},
+	OIDC_CLIENT_ID: { description: 'OIDC client ID.', schema: optional },
+	OIDC_CLIENT_SECRET: { description: 'OIDC client secret.', schema: optional },
+	OIDC_PROVIDER_NAME: {
+		description: 'Name shown on the login button, e.g. `PocketID`. Defaults to `SSO`.',
+		schema: optional
+	},
+	OIDC_SCOPES: {
+		description: 'Space separated scopes. Defaults to `openid profile email`.',
+		schema: optional
 	}
 });

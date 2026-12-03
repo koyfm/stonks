@@ -2,6 +2,13 @@ import { test as base, expect, type BrowserContext, type Page } from '@playwrigh
 import { setRole } from './db.ts';
 
 export const PASSWORD = 'correct horse battery';
+export const OIDC_ORIGIN = 'http://localhost:9400';
+
+export interface SsoIdentity {
+	sub: string;
+	email: string;
+	name: string;
+}
 
 export interface User {
 	id: string;
@@ -12,8 +19,15 @@ export interface User {
 
 type Role = 'user' | 'resolver' | 'admin';
 
+export const ssoCookie = (identity: SsoIdentity) => ({
+	name: 'e2e_sso_identity',
+	value: encodeURIComponent(JSON.stringify(identity)),
+	url: OIDC_ORIGIN
+});
+
 export const test = base.extend<{
 	blockInternet: (context: BrowserContext) => Promise<unknown>;
+	ssoIdentity: (identity: SsoIdentity) => Promise<void>;
 	user: (name: string, role?: Role) => Promise<User>;
 }>({
 	blockInternet: async ({ baseURL }, use) => {
@@ -22,12 +36,15 @@ export const test = base.extend<{
 		await use((context) =>
 			context.route('**', (route) => {
 				const url = route.request().url();
-				if (new URL(url).origin === origin) return route.continue();
+				if ([origin, OIDC_ORIGIN].includes(new URL(url).origin)) return route.continue();
 				external.push(url);
 				return route.abort('internetdisconnected');
 			})
 		);
 		expect(external, 'the app must not load anything from the internet').toEqual([]);
+	},
+	ssoIdentity: async ({ context }, use) => {
+		await use((identity) => context.addCookies([ssoCookie(identity)]));
 	},
 	context: async ({ context, blockInternet }, use) => {
 		await blockInternet(context);
