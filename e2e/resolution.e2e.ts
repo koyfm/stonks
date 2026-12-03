@@ -57,9 +57,11 @@ test('nobody can resolve their own market', async ({ user }) => {
 
 	await proposer.page.goto(`/market/${id}`);
 	await proposer.page.getByRole('button', { name: 'Propose Yes' }).click();
+	await expect(proposer.page.getByText(/Becomes final on/)).toBeVisible();
 	await disputer.page.goto(`/market/${id}`);
 	await disputer.page.getByRole('button', { name: 'Dispute this proposal' }).click();
 	await disputer.page.getByRole('button', { name: 'Dispute', exact: true }).click();
+	await expect(disputer.page.getByText('Waiting for a resolver to decide.')).toBeVisible();
 
 	await resolver.page.reload();
 	await expect(resolver.page.getByText('Waiting for a resolver to decide.')).toBeVisible();

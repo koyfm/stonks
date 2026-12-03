@@ -1,4 +1,10 @@
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import {
+	test as base,
+	expect,
+	type BrowserContext,
+	type Page,
+	type Response
+} from '@playwright/test';
 import { setRole } from './db.ts';
 
 export const PASSWORD = 'correct horse battery';
@@ -25,6 +31,20 @@ export const ssoCookie = (identity: SsoIdentity) => ({
 	url: OIDC_ORIGIN
 });
 
+async function waitForApp(page: Page, response: Response | null) {
+	if (response?.headers()['content-type']?.includes('text/html'))
+		await page.locator('body[data-hydrated]').waitFor({ state: 'attached' });
+	return response;
+}
+
+function waitForAppOnLoad(page: Page) {
+	const goto = page.goto.bind(page);
+	const reload = page.reload.bind(page);
+	page.goto = async (...args) => waitForApp(page, await goto(...args));
+	page.reload = async (...args) => waitForApp(page, await reload(...args));
+	return page;
+}
+
 export const test = base.extend<{
 	blockInternet: (context: BrowserContext) => Promise<unknown>;
 	ssoIdentity: (identity: SsoIdentity) => Promise<void>;
@@ -46,6 +66,9 @@ export const test = base.extend<{
 	ssoIdentity: async ({ context }, use) => {
 		await use((identity) => context.addCookies([ssoCookie(identity)]));
 	},
+	page: async ({ page }, use) => {
+		await use(waitForAppOnLoad(page));
+	},
 	context: async ({ context, blockInternet }, use) => {
 		await blockInternet(context);
 		await use(context);
@@ -64,7 +87,7 @@ export const test = base.extend<{
 			expect(response.ok(), await response.text()).toBe(true);
 			const { user } = (await response.json()) as { user: { id: string } };
 			setRole(user.id, role);
-			return { id: user.id, name, email, page: await context.newPage() };
+			return { id: user.id, name, email, page: waitForAppOnLoad(await context.newPage()) };
 		});
 		await Promise.all(contexts.map((c) => c.close()));
 	}
@@ -89,4 +112,10 @@ export async function placeLimit(page: Page, outcome: 'Yes' | 'No', price: numbe
 	await page.getByLabel('Limit price').fill(String(price));
 	await page.getByLabel('Shares').fill(String(shares));
 	await page.getByRole('button', { name: `Buy ${outcome}` }).click();
+}
+
+export async function openUser(admin: User, target: User) {
+	await admin.page.goto(`/admin?q=${encodeURIComponent(target.email)}`);
+	await admin.page.getByRole('link', { name: target.name, exact: true }).click();
+	await expect(admin.page.getByRole('heading', { name: target.name })).toBeVisible();
 }

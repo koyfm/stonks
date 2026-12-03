@@ -11,9 +11,14 @@
 	import { credits } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 	import { ModeWatcher } from 'mode-watcher';
+	import { onMount } from 'svelte';
 	import '../app.css';
 
 	let { children, data }: LayoutProps = $props();
+
+	onMount(() => {
+		document.body.dataset.hydrated = '';
+	});
 </script>
 
 <svelte:head>

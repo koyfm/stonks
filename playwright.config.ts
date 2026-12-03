@@ -12,6 +12,10 @@ process.env.E2E_DATABASE_URL ??= join(mkdtempSync(join(tmpdir(), 'stonks-e2e-'))
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '**/*.e2e.ts',
+	projects: [
+		{ name: 'app', testIgnore: '**/settings.e2e.ts' },
+		{ name: 'settings', testMatch: '**/settings.e2e.ts', dependencies: ['app'], workers: 1 }
+	],
 	fullyParallel: true,
 	forbidOnly: ci,
 	retries: ci ? 2 : 0,

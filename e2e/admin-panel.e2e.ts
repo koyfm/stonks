@@ -1,11 +1,5 @@
 import { balance } from './db.ts';
-import { expect, PASSWORD, test, type User } from './fixtures.ts';
-
-async function openUser(admin: User, target: User) {
-	await admin.page.goto(`/admin?q=${encodeURIComponent(target.email)}`);
-	await admin.page.getByRole('link', { name: target.name, exact: true }).click();
-	await expect(admin.page.getByRole('heading', { name: target.name })).toBeVisible();
-}
+import { expect, openUser, PASSWORD, test } from './fixtures.ts';
 
 test('only admins can open the admin panel', async ({ user }) => {
 	const { page } = await user('Nosy');
@@ -37,11 +31,14 @@ test('an admin manages roles, credits and reputation', async ({ user }) => {
 	await admin.page.getByLabel('Reputation').fill('3');
 	await admin.page.getByRole('button', { name: 'Save' }).last().click();
 	await expect(
-		admin.page.getByRole('listitem').filter({ hasText: /Reputation\s*10\s*3/ })
+		admin.page.getByRole('listitem').filter({ hasText: /Reputation\s*\d+\s*3/ })
 	).toBeVisible();
 
 	await admin.page.getByRole('link', { name: 'Audit log' }).click();
-	await expect(admin.page.getByRole('row', { name: /Credits\s*−250/ })).toContainText('Member');
+	const memberLink = admin.page.locator(`a[href="/admin/users/${member.id}"]`);
+	await expect(
+		admin.page.getByRole('row').filter({ has: memberLink, hasText: /Credits\s*−250/ })
+	).toBeVisible();
 });
 
 test('a banned user is signed out and cannot sign in', async ({ user }) => {
@@ -76,30 +73,6 @@ test('an admin deletes an unused account', async ({ user }) => {
 	await expect(admin.page).toHaveURL('/admin');
 	await admin.page.goto(`/admin?q=${encodeURIComponent(spare.email)}`);
 	await expect(admin.page.getByText('No users found.')).toBeVisible();
-});
-
-test('an admin changes settings', async ({ user }) => {
-	const admin = await user('Tuner', 'admin');
-	await admin.page.goto('/admin/settings');
-	await expect(admin.page.getByRole('button', { name: 'Save settings' })).toBeDisabled();
-	await admin.page.getByLabel('Starting reputation').fill('12');
-	await expect(admin.page.getByText('Unsaved · was 10')).toBeVisible();
-	await expect(admin.page.getByText('1 unsaved change')).toBeVisible();
-	await admin.page.getByRole('button', { name: 'Save settings' }).click();
-	await expect(admin.page.getByText('Settings saved.')).toBeVisible();
-	await expect(admin.page.getByText(/Unsaved/)).toHaveCount(0);
-
-	const newcomer = await user('Newcomer');
-	await openUser(admin, newcomer);
-	await expect(admin.page.getByLabel('Reputation')).toHaveValue('12');
-
-	await admin.page.goto('/admin/settings');
-	await admin.page.getByRole('button', { name: 'Reset to defaults' }).click();
-	await expect(admin.page.getByLabel('Starting reputation')).toHaveValue('10');
-	await expect(admin.page.getByText('Unsaved · was 12')).toBeVisible();
-	await admin.page.getByRole('button', { name: 'Save settings' }).click();
-	await expect(admin.page.getByText('Settings saved.')).toBeVisible();
-	await expect(admin.page.getByRole('button', { name: 'Reset to defaults' })).toHaveCount(0);
 });
 
 test('an admin bans and unbans from the user list', async ({ user }) => {
