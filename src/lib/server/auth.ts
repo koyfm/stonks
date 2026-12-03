@@ -76,7 +76,7 @@ export const auth = betterAuth({
 	account: {
 		accountLinking: {
 			trustedProviders: sso ? [SSO_PROVIDER_ID] : [],
-			requireLocalEmailVerified: true
+			requireLocalEmailVerified: false
 		}
 	},
 	rateLimit: { enabled: AUTH_RATE_LIMIT },

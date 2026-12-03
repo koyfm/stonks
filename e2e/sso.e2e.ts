@@ -42,13 +42,21 @@ test('SSO login returns to the requested page', async ({ page, ssoIdentity }) =>
 	await expect(page).toHaveURL('/profile');
 });
 
-test('SSO does not take over an existing password account', async ({ page, ssoIdentity, user }) => {
+test('SSO links to an existing account with the same email', async ({
+	page,
+	ssoIdentity,
+	user
+}) => {
 	const existing = await user('Ssoexisting');
-	await ssoIdentity({ sub: crypto.randomUUID(), email: existing.email, name: 'Intruder' });
+	await ssoIdentity({ sub: crypto.randomUUID(), email: existing.email, name: 'Other' });
 	await page.goto('/login');
 	await page.getByRole('button', { name: 'Continue with MockID' }).click();
-	await expect(page.getByText(/account with this email already exists/)).toBeVisible();
-	expect(accountsFor(existing.email).map((a) => a.providerId)).toEqual(['credential']);
+	await expect(page).toHaveURL('/');
+	expect(
+		accountsFor(existing.email)
+			.map((a) => a.providerId)
+			.sort()
+	).toEqual(['credential', 'oidc']);
 });
 
 test('a password user connects SSO from their profile', async ({ user }) => {
