@@ -25,7 +25,7 @@ const people = [
 	{ name: 'Dan', role: 'user' }
 ] as const satisfies { name: string; role: Role }[];
 
-export const seedEmail = (name: string) => `${name.toLowerCase()}@${SEED_DOMAIN}`;
+const seedEmail = (name: string) => `${name.toLowerCase()}@${SEED_DOMAIN}`;
 
 export const listSeedUsers = (db: Db) =>
 	db

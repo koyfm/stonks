@@ -62,7 +62,7 @@ export function adjustReputation(db: Db, userId: string, amount: number) {
 		.run();
 }
 
-export const utcDay = (date: Date) => date.toISOString().slice(0, 10);
+const utcDay = (date: Date) => date.toISOString().slice(0, 10);
 
 export const canClaimDaily = (p: { lastClaimDay: string | null }, now: Date) =>
 	p.lastClaimDay !== utcDay(now);

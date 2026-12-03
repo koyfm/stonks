@@ -8,7 +8,7 @@ import {
 import { setRole } from './db.ts';
 
 export const PASSWORD = 'correct horse battery';
-export const OIDC_ORIGIN = 'http://localhost:9400';
+const OIDC_ORIGIN = 'http://localhost:9400';
 
 export interface SsoIdentity {
 	sub: string;

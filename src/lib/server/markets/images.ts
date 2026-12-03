@@ -3,7 +3,7 @@ import { UserError } from '../accounts.ts';
 import { market, marketImage } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
 
-export const MAX_IMAGE_BYTES = 512 * 1024;
+const MAX_IMAGE_BYTES = 512 * 1024;
 const imageTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 export async function readImage(file: FormDataEntryValue | null) {

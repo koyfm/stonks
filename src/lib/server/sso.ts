@@ -8,7 +8,7 @@ export interface AuthEnv {
 	AUTH_PASSWORD_LOGIN?: string;
 }
 
-export interface SsoConfig {
+interface SsoConfig {
 	name: string;
 	discoveryUrl: string;
 	clientId: string;

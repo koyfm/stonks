@@ -29,7 +29,7 @@ export interface OrderResult {
 
 const isPositiveInt = (n: number) => Number.isInteger(n) && n > 0;
 
-export const openOrders = (db: Db, marketId: string): BookOrder[] =>
+const openOrders = (db: Db, marketId: string): BookOrder[] =>
 	db
 		.select({
 			id: order.id,

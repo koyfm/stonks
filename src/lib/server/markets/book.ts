@@ -26,7 +26,7 @@ export interface Fill {
 	yesPrice: number;
 }
 
-export const isBid = (o: Pick<BookOrder, 'outcome' | 'side'>) =>
+const isBid = (o: Pick<BookOrder, 'outcome' | 'side'>) =>
 	(o.outcome === 'yes') === (o.side === 'buy');
 
 export const isValidPrice = (price: number) =>
@@ -80,11 +80,6 @@ export function match(taker: Taker, book: readonly BookOrder[]): Fill[] {
 	}
 
 	return fills;
-}
-
-export interface Level {
-	price: number;
-	shares: number;
 }
 
 export function depth(book: readonly BookOrder[], outcome: Outcome) {
