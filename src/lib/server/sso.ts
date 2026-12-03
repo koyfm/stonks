@@ -4,6 +4,7 @@ export interface AuthEnv {
 	OIDC_CLIENT_SECRET?: string;
 	OIDC_PROVIDER_NAME?: string;
 	OIDC_SCOPES?: string;
+	OIDC_AUTO_LAUNCH?: string;
 	AUTH_PASSWORD_LOGIN?: string;
 }
 
@@ -13,6 +14,7 @@ export interface SsoConfig {
 	clientId: string;
 	clientSecret: string;
 	scopes: string[];
+	autoLaunch: boolean;
 }
 
 export interface AuthOptions {
@@ -21,6 +23,8 @@ export interface AuthOptions {
 }
 
 export const SSO_PROVIDER_ID = 'oidc';
+
+const isOn = (value: string | undefined) => value?.trim().toLowerCase() === 'on';
 
 const WELL_KNOWN = '/.well-known/openid-configuration';
 
@@ -44,7 +48,8 @@ function parseSso(env: AuthEnv): SsoConfig | null {
 		discoveryUrl: discoveryUrl(issuer),
 		clientId,
 		clientSecret,
-		scopes: (env.OIDC_SCOPES?.trim() || 'openid profile email').split(/[\s,]+/)
+		scopes: (env.OIDC_SCOPES?.trim() || 'openid profile email').split(/[\s,]+/),
+		autoLaunch: isOn(env.OIDC_AUTO_LAUNCH)
 	};
 }
 

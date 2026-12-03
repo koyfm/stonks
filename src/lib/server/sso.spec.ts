@@ -20,7 +20,8 @@ describe('parseAuthOptions', () => {
 				discoveryUrl: 'https://id.example.com/.well-known/openid-configuration',
 				clientId: 'stonks',
 				clientSecret: 'secret',
-				scopes: ['openid', 'profile', 'email']
+				scopes: ['openid', 'profile', 'email'],
+				autoLaunch: false
 			}
 		});
 	});
@@ -33,6 +34,10 @@ describe('parseAuthOptions', () => {
 		});
 		expect(sso?.name).toBe('PocketID');
 		expect(sso?.scopes).toEqual(['openid', 'email', 'groups']);
+	});
+
+	it('can auto-launch SSO', () => {
+		expect(parseAuthOptions({ ...oidc, OIDC_AUTO_LAUNCH: 'on' }).sso?.autoLaunch).toBe(true);
 	});
 
 	it('rejects a partial OIDC config', () => {

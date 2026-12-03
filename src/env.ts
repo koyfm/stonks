@@ -44,6 +44,11 @@ export const variables = defineEnvVars({
 		description: 'Name shown on the login button, e.g. `PocketID`. Defaults to `SSO`.',
 		schema: optional
 	},
+	OIDC_AUTO_LAUNCH: {
+		description:
+			'Set to `on` to skip the login page and go straight to the OIDC provider. Open `/login?autoLaunch=0` to get the login page.',
+		schema: optional
+	},
 	OIDC_SCOPES: {
 		description: 'Space separated scopes. Defaults to `openid profile email`.',
 		schema: optional

@@ -1,12 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
 	authOptions: {
-		sso: { name: 'PocketID' },
+		sso: { name: 'PocketID', autoLaunch: false },
 		passwordLogin: false
 	},
 	signInEmail: vi.fn(),
-	signUpEmail: vi.fn()
+	signUpEmail: vi.fn(),
+	signInSocial: vi.fn()
 }));
 
 vi.mock('#lib/server/auth.ts', () => ({
@@ -14,7 +15,8 @@ vi.mock('#lib/server/auth.ts', () => ({
 	auth: {
 		api: {
 			signInEmail: mocks.signInEmail,
-			signUpEmail: mocks.signUpEmail
+			signUpEmail: mocks.signUpEmail,
+			signInSocial: mocks.signInSocial
 		}
 	}
 }));
@@ -51,5 +53,45 @@ describe('login with password login disabled', () => {
 		);
 		expect(result).toMatchObject({ status: 403 });
 		expect(mocks.signUpEmail).not.toHaveBeenCalled();
+	});
+});
+
+describe('auto-launching SSO', () => {
+	const provider = 'https://id.example.com/authorize';
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		mocks.authOptions.sso.autoLaunch = true;
+		mocks.signInSocial.mockResolvedValue({ url: provider });
+	});
+
+	afterEach(() => {
+		mocks.authOptions.sso.autoLaunch = false;
+	});
+
+	const visit = (path: string) =>
+		load({ locals: {}, url: new URL(path, 'http://localhost') } as never);
+
+	it('redirects to the provider', async () => {
+		await expect(visit('/login?redirectTo=%2Fprofile')).rejects.toMatchObject({
+			status: 303,
+			location: provider
+		});
+		expect(mocks.signInSocial).toHaveBeenCalledWith({
+			body: expect.objectContaining({ callbackURL: '/profile' }) as unknown
+		});
+	});
+
+	it.each(['/login?autoLaunch=0', '/login?error=access_denied'])(
+		'shows the login page for %s',
+		async (path) => {
+			await expect(visit(path)).resolves.toMatchObject({ ssoName: 'PocketID' });
+			expect(mocks.signInSocial).not.toHaveBeenCalled();
+		}
+	);
+
+	it('shows the login page when the provider is unreachable', async () => {
+		mocks.signInSocial.mockRejectedValue(new Error('discovery failed'));
+		await expect(visit('/login')).resolves.toMatchObject({ ssoName: 'PocketID' });
 	});
 });

@@ -6,18 +6,19 @@ A self-hosted prediction market for you and your friends, played with free credi
 
 Configuration is read from the environment at startup (see [`.env.example`](.env.example)):
 
-| Variable              | Description                                                     |
-| --------------------- | --------------------------------------------------------------- |
-| `DATABASE_URL`        | Path to the SQLite database file. Migrations run automatically. |
-| `ORIGIN`              | Public URL of the app, e.g. `https://stonks.example.com`.       |
-| `BETTER_AUTH_SECRET`  | Random secret, e.g. from `openssl rand -base64 32`.             |
-| `AUTH_RATE_LIMIT`     | Set to `off` to disable login rate limiting.                    |
-| `AUTH_PASSWORD_LOGIN` | Set to `off` to disable password login.                         |
-| `OIDC_ISSUER`         | Issuer URL of an OIDC provider.                                 |
-| `OIDC_CLIENT_ID`      | OIDC client ID.                                                 |
-| `OIDC_CLIENT_SECRET`  | OIDC client secret.                                             |
-| `OIDC_PROVIDER_NAME`  | Name on the login button, default `SSO`.                        |
-| `OIDC_SCOPES`         | Requested scopes, default `openid profile email`.               |
+| Variable              | Description                                                          |
+| --------------------- | -------------------------------------------------------------------- |
+| `DATABASE_URL`        | Path to the SQLite database file. Migrations run automatically.      |
+| `ORIGIN`              | Public URL of the app, e.g. `https://stonks.example.com`.            |
+| `BETTER_AUTH_SECRET`  | Random secret, e.g. from `openssl rand -base64 32`.                  |
+| `AUTH_RATE_LIMIT`     | Set to `off` to disable login rate limiting.                         |
+| `AUTH_PASSWORD_LOGIN` | Set to `off` to disable password login.                              |
+| `OIDC_ISSUER`         | Issuer URL of an OIDC provider.                                      |
+| `OIDC_CLIENT_ID`      | OIDC client ID.                                                      |
+| `OIDC_CLIENT_SECRET`  | OIDC client secret.                                                  |
+| `OIDC_PROVIDER_NAME`  | Name on the login button, default `SSO`.                             |
+| `OIDC_SCOPES`         | Requested scopes, default `openid profile email`.                    |
+| `OIDC_AUTO_LAUNCH`    | Set to `on` for automatic SSO login. `/login?autoLaunch=0` skips it. |
 
 With Docker:
 

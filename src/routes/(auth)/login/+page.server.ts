@@ -17,8 +17,20 @@ async function ssoUrl(url: URL) {
 	return result.url;
 }
 
-export const load: PageServerLoad = ({ locals, url }) => {
+function shouldAutoLaunch(url: URL) {
+	if (!authOptions.sso?.autoLaunch) return false;
+	if (url.searchParams.has('error')) return false;
+	return url.searchParams.get('autoLaunch') !== '0';
+}
+
+export const load: PageServerLoad = async ({ locals, url }) => {
 	if (locals.user) redirect(303, target(url));
+
+	if (shouldAutoLaunch(url)) {
+		const location = await ssoUrl(url).catch(() => undefined);
+		if (location) redirect(303, location, { external: true });
+	}
+
 	return { ssoName: authOptions.sso?.name, passwordLogin: authOptions.passwordLogin };
 };
 
