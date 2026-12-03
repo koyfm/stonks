@@ -14,6 +14,11 @@ export function percent(chance: number) {
 	return `${Math.round(chance)}%`;
 }
 
+export const time = (d: Date) => d.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' });
+
+export const shortDate = (d: Date) =>
+	d.toLocaleDateString('en', { month: 'short', day: 'numeric' });
+
 export const date = (d: Date) =>
 	d.toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
 

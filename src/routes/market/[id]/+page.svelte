@@ -4,6 +4,8 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { date, percent, volume } from '#lib/format.ts';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
+	import PriceChart from '#lib/components/PriceChart.svelte';
+	import type { PricePoint } from '#lib/history.ts';
 	import AdminPanel from './AdminPanel.svelte';
 	import OrderBook from './OrderBook.svelte';
 	import ResolutionPanel from './ResolutionPanel.svelte';
@@ -17,6 +19,14 @@
 	const m = $derived(data.market);
 	const tradable = $derived(m.status === 'open' && data.now < m.closesAt);
 	const account = $derived(data.account);
+
+	let hovered = $state<PricePoint | null>(null);
+
+	function chartEnd() {
+		const ended = m.resolvedAt ?? m.closesAt;
+		if (ended < data.now) return ended;
+		return data.now;
+	}
 </script>
 
 <svelte:head>
@@ -56,10 +66,17 @@
 			<div class="text-3xl font-bold">Resolved <OutcomeTag outcome={m.outcome!} /></div>
 		{:else}
 			<div class="flex items-baseline gap-2">
-				<span class="text-4xl font-bold text-accent">{percent(data.chance)}</span>
+				<span class="text-4xl font-bold text-accent">{percent(hovered?.price ?? data.chance)}</span>
 				<span class="text-lg font-semibold text-accent">chance</span>
 			</div>
 		{/if}
+
+		<PriceChart
+			history={data.history}
+			end={chartEnd()}
+			current={tradable ? data.chance : undefined}
+			bind:hovered
+		/>
 
 		<YourActivity market={m} positions={data.positions} orders={data.orders} />
 

@@ -53,6 +53,14 @@
 	--warn: #f59e0b;
 }
 
+.lc-root-container {
+	--color-primary: var(--accent);
+	--color-surface-100: var(--surface);
+	--color-surface-200: var(--subtle);
+	--color-surface-300: var(--line);
+	--color-surface-content: var(--muted);
+}
+
 @layer base {
 	body {
 		@apply bg-page text-fg antialiased;

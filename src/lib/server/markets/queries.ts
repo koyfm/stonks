@@ -1,5 +1,6 @@
+import type { PricePoint } from '#lib/history.ts';
 import { outcomePrice } from '#lib/outcome.ts';
-import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
@@ -20,6 +21,23 @@ function openOrdersByMarket(db: Db, marketIds: string[]) {
 		const list = byMarket.get(o.marketId) ?? [];
 		list.push(o);
 		byMarket.set(o.marketId, list);
+	}
+	return byMarket;
+}
+
+export function priceHistory(db: Db, marketIds: string[]) {
+	const byMarket = new Map<string, PricePoint[]>();
+	if (marketIds.length === 0) return byMarket;
+	const rows = db
+		.select({ marketId: trade.marketId, t: trade.createdAt, price: trade.yesPrice })
+		.from(trade)
+		.where(inArray(trade.marketId, marketIds))
+		.orderBy(asc(trade.id))
+		.all();
+	for (const { marketId, ...point } of rows) {
+		const list = byMarket.get(marketId) ?? [];
+		list.push(point);
+		byMarket.set(marketId, list);
 	}
 	return byMarket;
 }
@@ -160,6 +178,7 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 				}
 			: null,
 		trades,
+		history: priceHistory(db, [id]).get(id) ?? [],
 		...mine
 	};
 }
