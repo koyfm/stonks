@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { downsample, priceWindow } from './history.ts';
+import { priceWindow } from './history.ts';
 
 const hour = (h: number) => new Date(Date.UTC(2026, 0, 1, h));
 const history = [
@@ -42,19 +42,5 @@ describe('priceWindow', () => {
 			t: hour(3),
 			price: 60
 		});
-	});
-});
-
-describe('downsample', () => {
-	it('keeps short series', () => {
-		expect(downsample([1, 2, 3], 5)).toEqual([1, 2, 3]);
-	});
-
-	it('keeps the first and last points', () => {
-		const points = Array.from({ length: 100 }, (_, i) => i);
-		const sampled = downsample(points, 10);
-		expect(sampled).toHaveLength(10);
-		expect(sampled[0]).toBe(0);
-		expect(sampled.at(-1)).toBe(99);
 	});
 });

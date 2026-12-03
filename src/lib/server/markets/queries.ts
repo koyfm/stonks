@@ -1,4 +1,4 @@
-import { downsample, type PricePoint } from '#lib/history.ts';
+import type { PricePoint } from '#lib/history.ts';
 import { outcomePrice } from '#lib/outcome.ts';
 import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
@@ -27,14 +27,36 @@ function openOrdersByMarket(db: Db, marketIds: string[]) {
 
 const SPARKLINE_POINTS = 40;
 
-export function priceHistory(db: Db, marketIds: string[]) {
+export function priceHistory(db: Db, marketIds: string[], maxPoints?: number) {
 	const byMarket = new Map<string, PricePoint[]>();
 	if (marketIds.length === 0) return byMarket;
+
+	const byMarketInOrder = sql`partition by ${trade.marketId} order by ${trade.id}`;
+	const numbered = db.$with('numbered').as(
+		db
+			.select({
+				id: trade.id,
+				marketId: trade.marketId,
+				t: trade.createdAt,
+				price: trade.yesPrice,
+				index: sql<number>`row_number() over (${byMarketInOrder}) - 1`.as('index'),
+				total: sql<number>`count(*) over (partition by ${trade.marketId})`.as('total')
+			})
+			.from(trade)
+			.where(inArray(trade.marketId, marketIds))
+	);
+
+	const { index, total } = numbered;
+	const points = sql`cast(${maxPoints} as integer)`;
+	const step = sql`(${total} + ${points} - 1) / ${points}`;
+	const everyStepAndLast = sql`${index} % ${step} = 0 or ${index} = ${total} - 1`;
+
 	const rows = db
-		.select({ marketId: trade.marketId, t: trade.createdAt, price: trade.yesPrice })
-		.from(trade)
-		.where(inArray(trade.marketId, marketIds))
-		.orderBy(asc(trade.id))
+		.with(numbered)
+		.select({ marketId: numbered.marketId, t: numbered.t, price: numbered.price })
+		.from(numbered)
+		.where(maxPoints ? everyStepAndLast : undefined)
+		.orderBy(asc(numbered.id))
 		.all();
 	for (const { marketId, ...point } of rows) {
 		const list = byMarket.get(marketId) ?? [];
@@ -60,11 +82,11 @@ export function listMarkets(db: Db, filter: 'active' | 'resolved') {
 		.all();
 	const ids = rows.map((m) => m.id);
 	const books = openOrdersByMarket(db, ids);
-	const history = priceHistory(db, ids);
+	const history = priceHistory(db, ids, SPARKLINE_POINTS);
 	return rows.map((m) => ({
 		...m,
 		chance: chance(books.get(m.id) ?? [], m.lastPrice),
-		history: downsample(history.get(m.id) ?? [], SPARKLINE_POINTS)
+		history: history.get(m.id) ?? []
 	}));
 }
 

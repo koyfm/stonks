@@ -11,6 +11,7 @@
 
 	function domain(): [number, number] {
 		const prices = points.map((p) => p.price);
+		if (prices.length === 0) return [0, 100];
 		const low = Math.max(0, Math.min(...prices) - 5);
 		const high = Math.min(100, Math.max(...prices) + 5);
 		return [low, high];

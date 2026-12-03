@@ -33,9 +33,3 @@ export function priceWindow(
 	line.push({ t: end, price: current ?? last.price });
 	return line;
 }
-
-export function downsample<T>(points: readonly T[], max: number): T[] {
-	if (points.length <= max) return [...points];
-	const step = (points.length - 1) / (max - 1);
-	return Array.from({ length: max }, (_, i) => points[Math.round(i * step)]!);
-}

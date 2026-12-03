@@ -11,12 +11,8 @@ const closesAt = new Date('2026-01-02T00:00:00Z');
 let db: ReturnType<typeof testDb>;
 let alice: string, bob: string;
 
-const buy = (userId: string, outcome: 'yes' | 'no', price: number, at: Date) =>
-	placeOrder(
-		db,
-		{ marketId: 'm', userId, outcome, side: 'buy', type: 'limit', price, shares: 5 },
-		at
-	);
+const buy = (userId: string, outcome: 'yes' | 'no', price: number, at: Date, shares = 5) =>
+	placeOrder(db, { marketId: 'm', userId, outcome, side: 'buy', type: 'limit', price, shares }, at);
 
 beforeEach(() => {
 	db = testDb();
@@ -39,6 +35,21 @@ describe('priceHistory', () => {
 			{ t: t0, price: 60 },
 			{ t: t1, price: 70 }
 		]);
+	});
+
+	it('samples long histories down to the first, last and evenly spaced trades', () => {
+		for (let i = 0; i < 10; i++) {
+			const at = new Date(t0.getTime() + i * 60_000);
+			buy(alice, 'yes', 30 + i, at, 1);
+			buy(bob, 'no', 70 - i, at, 1);
+		}
+		const prices = priceHistory(db, ['m'], 5)
+			.get('m')!
+			.map((p) => p.price);
+		expect(prices.length).toBeLessThanOrEqual(6);
+		expect(prices[0]).toBe(30);
+		expect(prices.at(-1)).toBe(39);
+		expect(prices).toEqual([...prices].sort((a, b) => a - b));
 	});
 
 	it('has no entry for markets without trades', () => {
