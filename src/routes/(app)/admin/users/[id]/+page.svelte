@@ -118,7 +118,7 @@
 			<h3 class="card-title">Delete account</h3>
 			{#if data.deletionBlocker}
 				<p class="mt-1 text-xs text-muted">
-					This account can’t be deleted because {data.deletionBlocker}. Ban it instead.
+					This account can’t be deleted because {data.deletionBlocker}.
 				</p>
 			{:else}
 				<p class="mt-1 text-xs text-muted">Permanently removes the account and its credits.</p>

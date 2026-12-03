@@ -80,8 +80,7 @@ export function deletionBlocker(db: Db, userId: string) {
 
 export function assertDeletable(db: Db, userId: string) {
 	const blocker = deletionBlocker(db, userId);
-	if (blocker)
-		throw new UserError(`This account can’t be deleted because ${blocker}. Ban it instead.`);
+	if (blocker) throw new UserError(`This account can’t be deleted because ${blocker}.`);
 }
 
 export function adjustCredits(db: Db, input: { actorId: string; userId: string; amount: number }) {
