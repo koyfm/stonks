@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = {
 	minReputationToResolve: 5,
 	reputationGain: 1,
 	reputationLoss: 5,
+	requireMarketApproval: false,
 	backupIntervalHours: 24,
 	backupKeep: 7
 };

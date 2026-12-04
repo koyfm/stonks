@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { accessLabels, type Access } from '#lib/access.ts';
 	import Rep from './Rep.svelte';
-	import { CircleUser, LogOut, Scale, Shield, SquarePlus } from '@lucide/svelte';
+	import { CircleCheck, CircleUser, LogOut, Scale, Shield, SquarePlus } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { DropdownMenu } from 'bits-ui';
 
-	let { name, reputation, access }: { name: string; reputation: number; access: Access } = $props();
+	let {
+		name,
+		reputation,
+		access,
+		showApprovals
+	}: { name: string; reputation: number; access: Access; showApprovals: boolean } = $props();
 
 	const labels = $derived(accessLabels(access));
 
@@ -52,6 +57,15 @@
 						</a>
 					{/snippet}
 				</DropdownMenu.Item>
+				{#if access.canApprove && showApprovals}
+					<DropdownMenu.Item class="menu-item md:hidden">
+						{#snippet child({ props })}
+							<a href={resolve('/(app)/approvals')} {...props}>
+								<CircleCheck class="size-4" /> Approvals
+							</a>
+						{/snippet}
+					</DropdownMenu.Item>
+				{/if}
 				{#if access.isResolver}
 					<DropdownMenu.Item class="menu-item md:hidden">
 						{#snippet child({ props })}

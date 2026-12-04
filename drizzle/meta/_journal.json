@@ -50,6 +50,13 @@
       "when": 1796240025621,
       "tag": "0006_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796329511854,
+      "tag": "0007_market_approval",
+      "breakpoints": true
     }
   ]
 }

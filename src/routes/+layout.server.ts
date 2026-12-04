@@ -1,6 +1,7 @@
 import { canClaimDaily, getProfile } from '#lib/server/accounts.ts';
 import { db } from '#lib/server/db/index.ts';
 import { portfolioValue } from '#lib/server/markets/queries.ts';
+import { countPendingMarkets } from '#lib/server/markets/review.ts';
 import { listSeedUsers } from '#lib/server/seed.ts';
 import { getSettings } from '#lib/server/settings.ts';
 import { dev } from '$app/env';
@@ -22,6 +23,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
 				isResolver: profile.isResolver,
 				canApprove: profile.canApprove
 			},
+			pendingMarkets: profile.canApprove ? countPendingMarkets(db) : 0,
 			canClaim: canClaimDaily(profile, new Date()),
 			portfolio: portfolioValue(db, locals.user.id, profile.balance)
 		},

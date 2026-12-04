@@ -33,3 +33,6 @@ export const accountsFor = (email: string) =>
 			'select user.id as userId, account.provider_id as providerId from user join account on account.user_id = user.id where user.email = ? order by account.provider_id'
 		)
 		.all(email) as { userId: string; providerId: string }[];
+
+export const markPending = (marketId: string) =>
+	db().prepare("update market set status = 'pending' where id = ?").run(marketId);

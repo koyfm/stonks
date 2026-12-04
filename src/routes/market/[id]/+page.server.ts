@@ -8,20 +8,23 @@ import {
 	disputeResolution,
 	proposeResolution
 } from '#lib/server/markets/resolution.ts';
+import { approveMarket, canView, rejectMarket } from '#lib/server/markets/review.ts';
 import { availableShares, cancelOrder, placeOrder } from '#lib/server/markets/trading.ts';
-import { CancelForm, OrderForm, OutcomeForm } from '#lib/server/schemas.ts';
+import { CancelForm, OrderForm, OutcomeForm, RejectForm } from '#lib/server/schemas.ts';
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, locals }) => {
 	const page = getMarketPage(db, params.id, locals.user?.id);
-	if (!page) error(404, 'Market not found');
-
 	const { user, profile } = locals;
+	const viewer = user && profile ? { id: user.id, canApprove: profile.canApprove } : null;
+	if (!page || !canView(page.market, viewer)) error(404, 'Market not found');
+
 	return {
 		...page,
 		now: new Date(),
 		isAdmin: Boolean(profile?.isAdmin),
+		canApprove: Boolean(profile?.canApprove),
 		available:
 			user && page.market.status === 'open'
 				? {
@@ -85,6 +88,23 @@ export const actions: Actions = {
 		);
 		if ('status' in result) return result;
 		redirect(303, '/');
+	},
+	approve: (event) => {
+		const { user } = requireUser(event);
+		return attempt('review', () =>
+			approveMarket(db, { marketId: event.params.id, userId: user.id }, new Date())
+		);
+	},
+	reject: async (event) => {
+		const { user } = requireUser(event);
+		const values = await formValues(event.request);
+		return attempt('review', () =>
+			rejectMarket(
+				db,
+				{ ...parse(RejectForm, values), marketId: event.params.id, userId: user.id },
+				new Date()
+			)
+		);
 	},
 	decide: async (event) => {
 		const { user } = requireUser(event);

@@ -9,6 +9,7 @@
 	import AdminPanel from './AdminPanel.svelte';
 	import OrderBook from './OrderBook.svelte';
 	import ResolutionPanel from './ResolutionPanel.svelte';
+	import ReviewPanel from './ReviewPanel.svelte';
 	import RecentTrades from './RecentTrades.svelte';
 	import TradePanel from './TradePanel.svelte';
 	import YourActivity from './YourActivity.svelte';
@@ -60,8 +61,8 @@
 			</div>
 		</header>
 
-		{#if m.status === 'cancelled'}
-			<div class="text-3xl font-bold text-muted">Cancelled</div>
+		{#if m.status === 'cancelled' || m.status === 'rejected'}
+			<div class="text-3xl font-bold text-muted capitalize">{m.status}</div>
 		{:else if m.status === 'resolved'}
 			<div class="text-3xl font-bold">Resolved <OutcomeTag outcome={m.outcome!} /></div>
 		{:else}
@@ -107,6 +108,13 @@
 					result={form?.action === 'order' ? form : null}
 				/>
 			{/key}
+		{:else if m.status === 'pending' || m.status === 'rejected'}
+			<ReviewPanel
+				status={m.status}
+				rejectionReason={m.rejectionReason}
+				canApprove={data.canApprove}
+				message={form?.action === 'review' && 'message' in form ? (form.message ?? null) : null}
+			/>
 		{:else if m.status === 'cancelled'}
 			<section class="card p-4 text-sm text-muted">
 				An admin cancelled this market. Open orders were released and everyone got back what they

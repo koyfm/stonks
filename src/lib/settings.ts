@@ -1,11 +1,24 @@
-import type { SettingKey } from './config.ts';
+import type { SettingKey, Settings } from './config.ts';
 
 export type SettingUnit = 'credits' | 'hours' | 'reputation' | 'backups';
 
-export const settingFields: Record<
-	SettingKey,
-	{ label: string; hint: string; min: number; unit: SettingUnit }
-> = {
+interface NumberField {
+	label: string;
+	hint: string;
+	min: number;
+	unit: SettingUnit;
+}
+
+interface ToggleField {
+	label: string;
+	hint: string;
+}
+
+export type SettingField<K extends SettingKey> = Settings[K] extends boolean
+	? ToggleField
+	: NumberField;
+
+export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 	startingBalance: {
 		label: 'Starting balance',
 		hint: 'Credits for new accounts',
@@ -54,6 +67,10 @@ export const settingFields: Record<
 		min: 0,
 		unit: 'reputation'
 	},
+	requireMarketApproval: {
+		label: 'Require approval',
+		hint: 'New markets stay hidden until an approver approves them'
+	},
 	backupIntervalHours: {
 		label: 'Backup interval',
 		hint: 'Time between automatic backups, 0 turns them off',
@@ -83,6 +100,11 @@ export const settingGroups: { title: string; description: string; keys: SettingK
 		title: 'Reputation',
 		description: 'Who can resolve markets and how reputation changes.',
 		keys: ['startingReputation', 'minReputationToResolve', 'reputationGain', 'reputationLoss']
+	},
+	{
+		title: 'Markets',
+		description: 'How new markets are published.',
+		keys: ['requireMarketApproval']
 	},
 	{
 		title: 'Backups',

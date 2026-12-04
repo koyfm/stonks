@@ -1,11 +1,12 @@
 import type { PricePoint } from '#lib/history.ts';
 import { outcomePrice } from '#lib/outcome.ts';
-import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
-import { UserError } from '../accounts.ts';
+import { getProfile, UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
 import { ledger, market, order, position, resolution, trade } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
+import { getSettings } from '../settings.ts';
 import { chance, depth, type BookOrder } from './book.ts';
 import { disputeDeadline } from './resolution.ts';
 
@@ -66,14 +67,21 @@ export function priceHistory(db: Db, marketIds: string[], maxPoints?: number) {
 	return byMarket;
 }
 
-export function listMarkets(db: Db, filter: 'active' | 'resolved') {
+const listedStatuses = {
+	active: { published: ['open', 'proposed', 'disputed'], unpublished: 'pending' },
+	resolved: { published: ['resolved', 'cancelled'], unpublished: 'rejected' }
+} as const;
+
+export function listMarkets(db: Db, filter: 'active' | 'resolved', viewerId?: string) {
+	const { published, unpublished } = listedStatuses[filter];
 	const rows = db
 		.select()
 		.from(market)
 		.where(
-			filter === 'resolved'
-				? inArray(market.status, ['resolved', 'cancelled'])
-				: inArray(market.status, ['open', 'proposed', 'disputed'])
+			or(
+				inArray(market.status, published),
+				viewerId ? and(eq(market.status, unpublished), eq(market.creatorId, viewerId)) : undefined
+			)
 		)
 		.orderBy(
 			filter === 'resolved' ? desc(market.resolvedAt) : desc(market.volume),
@@ -113,10 +121,13 @@ export function createMarket(
 	if (Number.isNaN(input.closesAt.getTime()) || input.closesAt <= now)
 		throw new UserError('The closing time must be in the future');
 
+	const needsApproval =
+		getSettings(db).requireMarketApproval && !getProfile(db, input.creatorId).canApprove;
 	const id = slugify(question);
 	db.insert(market)
 		.values({
 			id,
+			status: needsApproval ? 'pending' : 'open',
 			question,
 			rules,
 			creatorId: input.creatorId,

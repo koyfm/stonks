@@ -59,6 +59,16 @@
 				<DevUserSwitcher users={data.devUsers} current={data.account?.name ?? null} />
 			{/if}
 			{#if data.account}
+				{#if data.account.access.canApprove && (data.settings.requireMarketApproval || data.account.pendingMarkets)}
+					<a href={resolve('/(app)/approvals')} class="btn-ghost hidden md:inline-flex">
+						Approvals
+						{#if data.account.pendingMarkets}
+							<span class="rounded-full bg-accent px-1.5 text-xs font-semibold text-white">
+								{data.account.pendingMarkets}
+							</span>
+						{/if}
+					</a>
+				{/if}
 				{#if data.account.access.isResolver}
 					<a href={resolve('/(app)/disputes')} class="btn-ghost hidden md:inline-flex">Disputes</a>
 				{/if}
@@ -97,6 +107,7 @@
 					name={data.account.name}
 					reputation={data.account.reputation}
 					access={data.account.access}
+					showApprovals={data.settings.requireMarketApproval || data.account.pendingMarkets > 0}
 				/>
 			{:else}
 				<ThemeToggle />

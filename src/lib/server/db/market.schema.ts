@@ -65,7 +65,15 @@ export const ledger = sqliteTable(
 	(t) => [index('ledger_user_idx').on(t.userId, t.createdAt)]
 );
 
-export const marketStatuses = ['open', 'proposed', 'disputed', 'resolved', 'cancelled'] as const;
+export const marketStatuses = [
+	'pending',
+	'rejected',
+	'open',
+	'proposed',
+	'disputed',
+	'resolved',
+	'cancelled'
+] as const;
 export type MarketStatus = (typeof marketStatuses)[number];
 
 export const market = sqliteTable(
@@ -82,7 +90,10 @@ export const market = sqliteTable(
 		resolvedAt: timestamp('resolved_at'),
 		lastPrice: integer('last_price'),
 		volume: integer('volume').notNull().default(0),
-		hasImage: integer('has_image', { mode: 'boolean' }).notNull().default(false)
+		hasImage: integer('has_image', { mode: 'boolean' }).notNull().default(false),
+		reviewerId: text('reviewer_id').references(() => user.id, { onDelete: 'set null' }),
+		reviewedAt: timestamp('reviewed_at'),
+		rejectionReason: text('rejection_reason')
 	},
 	(t) => [index('market_status_idx').on(t.status, t.closesAt)]
 );
@@ -191,6 +202,8 @@ export const auditActions = [
 	'settings',
 	'cancel_market',
 	'delete_market',
+	'approve_market',
+	'reject_market',
 	'export',
 	'import',
 	'delete_backup'

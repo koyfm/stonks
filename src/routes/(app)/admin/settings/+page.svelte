@@ -1,17 +1,21 @@
 <script lang="ts">
-	import { DEFAULT_SETTINGS, type SettingKey } from '#lib/config.ts';
+	import { DEFAULT_SETTINGS, type SettingKey, type Settings } from '#lib/config.ts';
 	import { unitIcons } from '#lib/components/unit-icons.ts';
 	import { settingFields, settingGroups } from '#lib/settings.ts';
 	import { enhance } from '$app/forms';
 	import { RotateCcw } from '@lucide/svelte';
+	import { Switch } from 'bits-ui';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	const keys = Object.keys(DEFAULT_SETTINGS) as SettingKey[];
 
-	let edits = $state<Partial<Record<SettingKey, number>>>({});
+	let edits = $state<Partial<Settings>>({});
 
+	const display = (v: Settings[SettingKey]) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : v);
+
+	const edit = (key: SettingKey, v: Settings[SettingKey]) => (edits = { ...edits, [key]: v });
 	const value = (key: SettingKey) => edits[key] ?? data.settings[key];
 	const isUnsaved = (key: SettingKey) => value(key) !== data.settings[key];
 	const unsaved = $derived(keys.filter(isUnsaved).length);
@@ -38,7 +42,6 @@
 					<div class="divide-y divide-line">
 						{#each group.keys as key (key)}
 							{@const field = settingFields[key]}
-							{@const Icon = unitIcons[field.unit]}
 							<label
 								class={[
 									'flex flex-col gap-3 px-5 py-4 transition-colors sm:flex-row sm:items-center sm:justify-between',
@@ -52,41 +55,55 @@
 											<span
 												class="rounded bg-accent/10 px-1.5 py-0.5 text-xs font-semibold text-accent"
 											>
-												Unsaved · was {data.settings[key]}
+												Unsaved · was {display(data.settings[key])}
 											</span>
 										{/if}
 									</span>
 									<span class="mt-0.5 block text-sm text-muted">{field.hint}</span>
 								</span>
-								<span class="relative w-full shrink-0 sm:w-40">
-									<span
-										class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint"
-									>
-										<Icon class="size-4 text-muted" />
-									</span>
-									<input
+								{#if !('min' in field)}
+									<Switch.Root
 										name={key}
-										type="number"
-										step="1"
-										min={field.min}
-										required
-										value={value(key)}
-										oninput={(e) => (edits[key] = e.currentTarget.valueAsNumber)}
-										class={[
-											'input text-right tabular-nums',
-											'pl-9',
-											field.unit === 'hours' && 'pr-14',
-											isUnsaved(key) && 'border-accent'
-										]}
-									/>
-									{#if field.unit === 'hours'}
+										checked={value(key) as boolean}
+										onCheckedChange={(checked) => edit(key, checked)}
+										class="inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-line px-0.5 transition-colors data-[state=checked]:bg-accent"
+									>
+										<Switch.Thumb
+											class="block size-5 rounded-full bg-white shadow transition-transform data-[state=checked]:translate-x-5"
+										/>
+									</Switch.Root>
+								{:else}
+									{@const Icon = unitIcons[field.unit]}
+									<span class="relative w-full shrink-0 sm:w-40">
 										<span
-											class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted"
+											class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint"
 										>
-											hours
+											<Icon class="size-4 text-muted" />
 										</span>
-									{/if}
-								</span>
+										<input
+											name={key}
+											type="number"
+											step="1"
+											min={field.min}
+											required
+											value={value(key)}
+											oninput={(e) => edit(key, e.currentTarget.valueAsNumber)}
+											class={[
+												'input text-right tabular-nums',
+												'pl-9',
+												field.unit === 'hours' && 'pr-14',
+												isUnsaved(key) && 'border-accent'
+											]}
+										/>
+										{#if field.unit === 'hours'}
+											<span
+												class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted"
+											>
+												hours
+											</span>
+										{/if}
+									</span>
+								{/if}
 							</label>
 						{/each}
 					</div>

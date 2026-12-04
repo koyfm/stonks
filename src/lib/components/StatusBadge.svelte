@@ -4,6 +4,8 @@
 	let { status, closed }: { status: MarketStatus; closed: boolean } = $props();
 
 	const badges: Record<MarketStatus, { label: string; color: string }> = {
+		pending: { label: 'Awaiting approval', color: 'text-warn' },
+		rejected: { label: 'Rejected', color: 'text-no' },
 		open: { label: 'Live', color: 'text-yes' },
 		proposed: { label: 'Resolution proposed', color: 'text-accent' },
 		disputed: { label: 'Disputed', color: 'text-warn' },

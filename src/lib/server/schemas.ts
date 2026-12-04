@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type SettingKey } from '#lib/config.ts';
+import { DEFAULT_SETTINGS, type SettingKey, type Settings } from '#lib/config.ts';
 import { settingFields } from '#lib/settings.ts';
 import * as v from 'valibot';
 
@@ -80,17 +80,23 @@ export const CreditsForm = v.object({
 
 export const ReputationForm = v.object({ reputation: int('a reputation') });
 
+export const RejectForm = v.object({
+	reason: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(200, 'Keep the reason short')), '')
+});
+
 export const BanForm = v.object({
 	reason: v.optional(v.pipe(v.string(), v.trim(), v.maxLength(200, 'Keep the reason short')), '')
 });
 
-function settingSchema(key: SettingKey) {
-	const { label, min } = settingFields[key];
+function settingSchema(key: SettingKey): v.GenericSchema<string | undefined, number | boolean> {
+	const field = settingFields[key];
+	if (!('min' in field)) return checkbox;
+	const { label, min } = field;
 	return v.pipe(int(label), v.minValue(min, `${label} must be at least ${min}`));
 }
 
 export const SettingsForm = v.object(
 	Object.fromEntries(
 		(Object.keys(DEFAULT_SETTINGS) as SettingKey[]).map((key) => [key, settingSchema(key)])
-	) as Record<SettingKey, ReturnType<typeof settingSchema>>
+	) as { [K in SettingKey]: v.GenericSchema<string | undefined, Settings[K]> }
 );

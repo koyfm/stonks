@@ -7,6 +7,12 @@ import type { Db } from './db/types.ts';
 
 const keys = Object.keys(DEFAULT_SETTINGS) as SettingKey[];
 
+const fromStored = (key: SettingKey, value: number) =>
+	typeof DEFAULT_SETTINGS[key] === 'boolean' ? value === 1 : value;
+
+const auditValue = (value: Settings[SettingKey]) =>
+	typeof value === 'boolean' ? (value ? 'On' : 'Off') : value;
+
 export function getSettings(db: Db): Settings {
 	const stored = new Map(
 		db
@@ -15,7 +21,12 @@ export function getSettings(db: Db): Settings {
 			.all()
 			.map((s) => [s.key, s.value])
 	);
-	return Object.fromEntries(keys.map((k) => [k, stored.get(k) ?? DEFAULT_SETTINGS[k]])) as Settings;
+	return Object.fromEntries(
+		keys.map((k) => {
+			const value = stored.get(k);
+			return [k, value === undefined ? DEFAULT_SETTINGS[k] : fromStored(k, value)];
+		})
+	) as Settings;
 }
 
 export function updateSettings(db: Db, actorId: string, values: Settings) {
@@ -28,17 +39,18 @@ export function updateSettings(db: Db, actorId: string, values: Settings) {
 				if (value === DEFAULT_SETTINGS[key]) tx.delete(setting).where(eq(setting.key, key)).run();
 				else
 					tx.insert(setting)
-						.values({ key, value })
-						.onConflictDoUpdate({ target: setting.key, set: { value } })
+						.values({ key, value: Number(value) })
+						.onConflictDoUpdate({ target: setting.key, set: { value: Number(value) } })
 						.run();
+				const field = settingFields[key];
 				record(tx, {
 					actorId,
 					action: 'settings',
 					details: {
-						label: settingFields[key].label,
-						from: current[key],
-						to: value,
-						unit: settingFields[key].unit
+						label: field.label,
+						from: auditValue(current[key]),
+						to: auditValue(value),
+						unit: 'unit' in field ? field.unit : undefined
 					}
 				});
 			}
