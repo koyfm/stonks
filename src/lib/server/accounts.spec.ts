@@ -17,8 +17,12 @@ beforeEach(() => {
 
 describe('accounts', () => {
 	it('makes the first user admin and gives everyone starting credits', () => {
-		expect(getProfile(db, admin).role).toBe('admin');
-		expect(getProfile(db, alice).role).toBe('user');
+		expect(getProfile(db, admin).isAdmin).toBe(true);
+		expect(getProfile(db, alice)).toMatchObject({
+			isAdmin: false,
+			isResolver: false,
+			canApprove: false
+		});
 		expect(getProfile(db, alice).balance).toBe(settings.startingBalance);
 	});
 

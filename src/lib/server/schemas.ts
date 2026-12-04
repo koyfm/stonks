@@ -57,8 +57,18 @@ export const SignUpForm = v.object({
 
 export const SwitchUserForm = v.object({ email, redirectTo: v.optional(v.string()) });
 
-export const RoleForm = v.object({
-	role: v.picklist(['user', 'resolver', 'admin'], 'Choose a role')
+const checkbox = v.optional(
+	v.pipe(
+		v.string(),
+		v.transform((value) => value === 'on')
+	),
+	''
+);
+
+export const AccessForm = v.object({
+	isAdmin: checkbox,
+	isResolver: checkbox,
+	canApprove: checkbox
 });
 
 export const CreditsForm = v.object({

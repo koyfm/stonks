@@ -34,11 +34,11 @@ const createMarket = (creatorId: string) =>
 		.run();
 
 describe('listUsers', () => {
-	it('searches by name or email and shows roles', () => {
-		expect(listUsers(db).map((u) => [u.name, u.role])).toEqual([
-			['admin', 'admin'],
-			['alice', 'user'],
-			['bob', 'user']
+	it('searches by name or email and shows access', () => {
+		expect(listUsers(db).map((u) => [u.name, u.isAdmin, u.isResolver, u.canApprove])).toEqual([
+			['admin', true, true, true],
+			['alice', false, false, false],
+			['bob', false, false, false]
 		]);
 		expect(listUsers(db, 'ALI').map((u) => u.name)).toEqual(['alice']);
 	});

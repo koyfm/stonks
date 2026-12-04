@@ -1,13 +1,14 @@
+import { parseAccess, type Access } from '#lib/access.ts';
 import { desc, eq, like, or, sql } from 'drizzle-orm';
 import { adjustBalance, getProfile, UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
-import { ledger, market, order, profile, resolution, type Role } from '../db/market.schema.ts';
+import { ledger, market, order, profile, resolution } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
 import { releaseUserOrders } from '../markets/trading.ts';
 import { record } from './audit.ts';
 
 export function requireAdmin(db: Db, userId: string) {
-	if (getProfile(db, userId).role !== 'admin') throw new UserError('Only admins can do this');
+	if (!getProfile(db, userId).isAdmin) throw new UserError('Only admins can do this');
 }
 
 export function requireOtherUser(actorId: string, userId: string) {
@@ -18,7 +19,7 @@ const columns = {
 	id: user.id,
 	name: user.name,
 	email: user.email,
-	role: sql<Role>`coalesce(${user.role}, 'user')`,
+	role: user.role,
 	banned: sql<boolean>`coalesce(${user.banned}, 0) = 1`,
 	banReason: user.banReason,
 	createdAt: user.createdAt,
@@ -26,7 +27,12 @@ const columns = {
 	reputation: profile.reputation
 };
 
-export function listUsers(db: Db, query = '') {
+const withAccess = <T extends { role: string | null }>({ role, ...row }: T) => ({
+	...row,
+	...parseAccess(role)
+});
+
+export function listUsers(db: Db, query = '', access?: keyof Access) {
 	const q = `%${query.trim()}%`;
 	return db
 		.select(columns)
@@ -34,16 +40,20 @@ export function listUsers(db: Db, query = '') {
 		.innerJoin(profile, eq(profile.userId, user.id))
 		.where(query.trim() ? or(like(user.name, q), like(user.email, q)) : undefined)
 		.orderBy(user.name)
-		.all();
+		.all()
+		.map(withAccess)
+		.filter((u) => !access || u[access]);
 }
 
-export const getUser = (db: Db, userId: string) =>
-	db
+export function getUser(db: Db, userId: string) {
+	const row = db
 		.select(columns)
 		.from(user)
 		.innerJoin(profile, eq(profile.userId, user.id))
 		.where(eq(user.id, userId))
 		.get();
+	return row && withAccess(row);
+}
 
 export const recentLedger = (db: Db, userId: string) =>
 	db

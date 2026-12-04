@@ -59,10 +59,10 @@
 				<DevUserSwitcher users={data.devUsers} current={data.account?.name ?? null} />
 			{/if}
 			{#if data.account}
-				{#if data.account.role !== 'user'}
+				{#if data.account.access.isResolver}
 					<a href={resolve('/(app)/disputes')} class="btn-ghost hidden md:inline-flex">Disputes</a>
 				{/if}
-				{#if data.account.role === 'admin'}
+				{#if data.account.access.isAdmin}
 					<a href={resolve('/(app)/admin')} class="btn-ghost hidden md:inline-flex">Admin</a>
 				{/if}
 				<a
@@ -96,7 +96,7 @@
 				<AccountMenu
 					name={data.account.name}
 					reputation={data.account.reputation}
-					role={data.account.role}
+					access={data.account.access}
 				/>
 			{:else}
 				<ThemeToggle />

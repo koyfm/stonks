@@ -1,6 +1,7 @@
+import { parseAccess } from '#lib/access.ts';
 import { eq, sql } from 'drizzle-orm';
 import { user } from './db/auth.schema.ts';
-import { ledger, profile, type LedgerKind, type Role } from './db/market.schema.ts';
+import { ledger, profile, type LedgerKind } from './db/market.schema.ts';
 import type { Db } from './db/types.ts';
 import { getSettings } from './settings.ts';
 
@@ -29,7 +30,7 @@ export function getProfile(db: Db, userId: string) {
 		.where(eq(profile.userId, userId))
 		.get();
 	if (!row) throw new Error(`No profile for user ${userId}`);
-	return { ...row.profile, role: (row.role ?? 'user') as Role };
+	return { ...row.profile, ...parseAccess(row.role) };
 }
 
 export function ensureProfile(db: Db, userId: string) {

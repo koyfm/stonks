@@ -99,15 +99,11 @@ export function acceptExpiredProposals(db: Db, now: Date) {
 }
 
 export const canDecide = (
-	role: string,
+	isResolver: boolean,
 	userId: string,
 	r: { proposerId: string; disputerId: string | null },
 	m: { creatorId: string }
-) =>
-	(role === 'resolver' || role === 'admin') &&
-	userId !== r.proposerId &&
-	userId !== r.disputerId &&
-	userId !== m.creatorId;
+) => isResolver && userId !== r.proposerId && userId !== r.disputerId && userId !== m.creatorId;
 
 export function decideDispute(
 	db: Db,
@@ -120,7 +116,7 @@ export function decideDispute(
 			const m = tx.select().from(market).where(eq(market.id, input.marketId)).get();
 			if (!r || !m || r.status !== 'disputed' || !r.disputerId)
 				throw new UserError('There is no dispute to decide');
-			if (!canDecide(getProfile(tx, input.userId).role, input.userId, r, m))
+			if (!canDecide(getProfile(tx, input.userId).isResolver, input.userId, r, m))
 				throw new UserError('You are not allowed to decide this dispute');
 
 			const upheld = input.outcome === r.outcome;

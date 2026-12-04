@@ -12,7 +12,7 @@ export function requireUser(event: RequestEvent) {
 
 export function requireAdmin(event: RequestEvent) {
 	const account = requireUser(event);
-	if (account.profile.role !== 'admin') error(403, 'Only admins can open the admin panel');
+	if (!account.profile.isAdmin) error(403, 'Only admins can open the admin panel');
 	return account;
 }
 

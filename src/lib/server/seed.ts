@@ -3,7 +3,6 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq, like } from 'drizzle-orm';
 import { adjustBalance, createProfile } from './accounts.ts';
 import { account, user } from './db/auth.schema.ts';
-import { type Role } from './db/market.schema.ts';
 import type { Db } from './db/types.ts';
 import { createMarket } from './markets/queries.ts';
 import {
@@ -20,10 +19,10 @@ const SEED_BONUS = 4000;
 
 const people = [
 	{ name: 'Alice', role: 'admin' },
-	{ name: 'Bob', role: 'resolver' },
+	{ name: 'Bob', role: 'resolver,approver' },
 	{ name: 'Carol', role: 'user' },
 	{ name: 'Dan', role: 'user' }
-] as const satisfies { name: string; role: Role }[];
+] as const;
 
 const seedEmail = (name: string) => `${name.toLowerCase()}@${SEED_DOMAIN}`;
 
@@ -35,7 +34,7 @@ export const listSeedUsers = (db: Db) =>
 		.orderBy(user.name)
 		.all();
 
-function addUser(db: Db, name: string, role: Role, password: string) {
+function addUser(db: Db, name: string, role: string, password: string) {
 	const id = crypto.randomUUID();
 	db.insert(user)
 		.values({ id, name, email: seedEmail(name) })

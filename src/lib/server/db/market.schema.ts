@@ -24,9 +24,6 @@ const userRef = (name: string) =>
 export const outcomes = ['yes', 'no'] as const;
 export type Outcome = (typeof outcomes)[number];
 
-export const roles = ['user', 'resolver', 'admin'] as const;
-export type Role = (typeof roles)[number];
-
 export const profile = sqliteTable(
 	'profile',
 	{

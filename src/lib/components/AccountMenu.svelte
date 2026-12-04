@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { accessLabels, type Access } from '#lib/access.ts';
 	import Rep from './Rep.svelte';
 	import { CircleUser, LogOut, Scale, Shield, SquarePlus } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { DropdownMenu } from 'bits-ui';
 
-	let { name, reputation, role }: { name: string; reputation: number; role: string } = $props();
+	let { name, reputation, access }: { name: string; reputation: number; access: Access } = $props();
+
+	const labels = $derived(accessLabels(access));
 
 	let logout = $state<HTMLFormElement>();
 </script>
@@ -29,8 +32,8 @@
 				<div class="font-semibold">{name}</div>
 				<div class="mt-0.5 text-xs text-muted">
 					<Rep class="size-3.5" /> Reputation {reputation}
-					{#if role !== 'user'}
-						· <span class="capitalize">{role}</span>
+					{#if labels.length}
+						· {labels.join(', ')}
 					{/if}
 				</div>
 			</div>
@@ -49,14 +52,14 @@
 						</a>
 					{/snippet}
 				</DropdownMenu.Item>
-				{#if role !== 'user'}
+				{#if access.isResolver}
 					<DropdownMenu.Item class="menu-item md:hidden">
 						{#snippet child({ props })}
 							<a href={resolve('/(app)/disputes')} {...props}><Scale class="size-4" /> Disputes</a>
 						{/snippet}
 					</DropdownMenu.Item>
 				{/if}
-				{#if role === 'admin'}
+				{#if access.isAdmin}
 					<DropdownMenu.Item class="menu-item md:hidden">
 						{#snippet child({ props })}
 							<a href={resolve('/(app)/admin')} {...props}><Shield class="size-4" /> Admin</a>

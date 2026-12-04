@@ -21,7 +21,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	return {
 		...page,
 		now: new Date(),
-		isAdmin: profile?.role === 'admin',
+		isAdmin: Boolean(profile?.isAdmin),
 		available:
 			user && page.market.status === 'open'
 				? {
@@ -33,7 +33,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 			user &&
 			profile &&
 			page.resolution?.status === 'disputed' &&
-			canDecide(profile.role, user.id, page.resolution, page.market)
+			canDecide(profile.isResolver, user.id, page.resolution, page.market)
 		)
 	};
 };

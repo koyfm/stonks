@@ -31,8 +31,7 @@ beforeEach(() => {
 			createdAt: t0
 		})
 		.run();
-	const { role } = getProfile(db, admin);
-	expect(role).toBe('admin');
+	expect(getProfile(db, admin).isAdmin).toBe(true);
 	const limit = (userId: string, outcome: 'yes' | 'no', price: number, shares: number) =>
 		placeOrder(
 			db,

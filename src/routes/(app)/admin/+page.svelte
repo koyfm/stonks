@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { accessFields, accessLabels, type Access } from '#lib/access.ts';
 	import Gem from '#lib/components/Gem.svelte';
 	import Rep from '#lib/components/Rep.svelte';
 	import { credits, date } from '#lib/format.ts';
@@ -12,11 +13,13 @@
 
 	let { data }: PageProps = $props();
 
-	const roleStyles: Record<string, string> = {
-		admin: 'bg-accent/10 text-accent',
-		resolver: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-		user: 'bg-subtle text-muted'
+	const accessStyles: Record<string, string> = {
+		Admin: 'bg-accent/10 text-accent',
+		Resolver: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+		Approver: 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
 	};
+
+	const accessKeys = Object.keys(accessFields) as (keyof Access)[];
 
 	const userPage = (id: string) => resolve('/(app)/admin/users/[id]', { id });
 
@@ -33,18 +36,31 @@
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-3">
-	<form method="get" class="relative w-full max-w-sm" data-sveltekit-keepfocus>
-		<Search
-			class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
-		/>
-		<input
-			name="q"
-			type="search"
-			placeholder="Search by name or email"
-			aria-label="Search users"
-			value={data.q}
-			class="input pl-9"
-		/>
+	<form method="get" class="flex w-full max-w-lg gap-2" data-sveltekit-keepfocus>
+		<span class="relative flex-1">
+			<Search
+				class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint"
+			/>
+			<input
+				name="q"
+				type="search"
+				placeholder="Search by name or email"
+				aria-label="Search users"
+				value={data.q}
+				class="input pl-9"
+			/>
+		</span>
+		<select
+			name="access"
+			aria-label="Filter by access"
+			class="input w-auto"
+			onchange={(e) => e.currentTarget.form?.requestSubmit()}
+		>
+			<option value="" selected={!data.access}>All users</option>
+			{#each accessKeys as key (key)}
+				<option value={key} selected={data.access === key}>{accessFields[key].label}s</option>
+			{/each}
+		</select>
 	</form>
 	<p class="text-sm text-muted">
 		{data.users.length === 1 ? '1 user' : `${data.users.length} users`} · select a user for details
@@ -60,7 +76,7 @@
 		class="hidden grid-cols-[1fr_6rem_7rem_6rem_7rem_7.5rem] gap-4 border-b border-line px-4 py-3 text-sm font-medium text-muted md:grid"
 	>
 		<span>User</span>
-		<span>Role</span>
+		<span>Access</span>
 		<span class="text-right">Credits</span>
 		<span class="text-right">Reputation</span>
 		<span class="text-right">Joined</span>
@@ -99,12 +115,12 @@
 						<div class="truncate text-xs text-muted">{u.email}</div>
 					</div>
 				</div>
-				<span class="hidden md:block">
-					<span
-						class={['rounded px-1.5 py-0.5 text-xs font-semibold capitalize', roleStyles[u.role]]}
-					>
-						{u.role}
-					</span>
+				<span class="hidden flex-wrap gap-1 md:flex">
+					{#each accessLabels(u) as label (label)}
+						<span class={['rounded px-1.5 py-0.5 text-xs font-semibold', accessStyles[label]]}>
+							{label}
+						</span>
+					{/each}
 				</span>
 				<span class="hidden text-right whitespace-nowrap tabular-nums md:block">
 					<Gem class="size-3.5" />

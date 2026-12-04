@@ -19,7 +19,7 @@ describe('seed', () => {
 			.map((m) => m.status);
 		expect(new Set(statuses)).toEqual(new Set(['open', 'proposed', 'disputed', 'resolved']));
 		const roles = db.select({ role: user.role }).from(user).all();
-		expect(roles.map((r) => r.role).sort()).toEqual(['admin', 'resolver', 'user', 'user']);
+		expect(roles.map((r) => r.role).sort()).toEqual(['admin', 'resolver,approver', 'user', 'user']);
 		const negative = db
 			.select({ n: sql<number>`count(*)` })
 			.from(profile)

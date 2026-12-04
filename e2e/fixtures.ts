@@ -23,7 +23,7 @@ export interface User {
 	page: Page;
 }
 
-type Role = 'user' | 'resolver' | 'admin';
+type Role = 'user' | 'resolver' | 'approver' | 'admin';
 
 export const ssoCookie = (identity: SsoIdentity) => ({
 	name: 'e2e_sso_identity',

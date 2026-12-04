@@ -12,7 +12,7 @@ function db() {
 
 const hoursAgo = (hours: number) => Date.now() - hours * 3_600_000;
 
-export const setRole = (userId: string, role: 'user' | 'resolver' | 'admin') =>
+export const setRole = (userId: string, role: string) =>
 	db().prepare('update user set role = ? where id = ?').run(role, userId);
 
 export const closeMarket = (marketId: string) =>

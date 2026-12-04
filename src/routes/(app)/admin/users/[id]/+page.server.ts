@@ -1,3 +1,4 @@
+import { accessLabels, accessRoles, parseAccess } from '#lib/access.ts';
 import { listAudit, record } from '#lib/server/admin/audit.ts';
 import {
 	adjustCredits,
@@ -12,7 +13,7 @@ import {
 import { auth } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
 import { attempt, attemptAsync, formValues, parse, requireAdmin } from '#lib/server/forms.ts';
-import { BanForm, CreditsForm, ReputationForm, RoleForm } from '#lib/server/schemas.ts';
+import { AccessForm, BanForm, CreditsForm, ReputationForm } from '#lib/server/schemas.ts';
 import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -36,19 +37,22 @@ function context(event: RequestEvent<{ id: string }>) {
 }
 
 export const actions: Actions = {
-	role: async (event) => {
+	access: async (event) => {
 		const { actorId, target, headers } = context(event);
 		const values = await formValues(event.request);
-		return attemptAsync('role', async () => {
-			const { role } = parse(RoleForm, values);
+		return attemptAsync('access', async () => {
+			const roles = accessRoles(parse(AccessForm, values));
 			requireOtherUser(actorId, target.id);
-			if (role === target.role) return;
-			await auth.api.setRole({ body: { userId: target.id, role }, headers });
+			const describe = (labels: string[]) => labels.join(', ') || 'None';
+			const from = describe(accessLabels(target));
+			const to = describe(accessLabels(parseAccess(roles.join(','))));
+			if (from === to) return;
+			await auth.api.setRole({ body: { userId: target.id, role: roles }, headers });
 			record(db, {
 				actorId,
 				targetId: target.id,
 				action: 'role',
-				details: { label: 'Role', from: target.role, to: role }
+				details: { label: 'Access', from, to }
 			});
 		});
 	},

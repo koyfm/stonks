@@ -8,18 +8,20 @@ test('only admins can open the admin panel', async ({ user }) => {
 	await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
 });
 
-test('an admin manages roles, credits and reputation', async ({ user }) => {
+test('an admin manages access, credits and reputation', async ({ user }) => {
 	const admin = await user('Chief', 'admin');
 	const member = await user('Member');
 	await openUser(admin, member);
 
-	await admin.page.getByLabel('Role').selectOption('resolver');
+	await admin.page.getByLabel('Resolver').check();
+	await admin.page.getByLabel('Approver').check();
 	await admin.page.getByRole('button', { name: 'Save' }).first().click();
 	await expect(
-		admin.page.getByRole('listitem').filter({ hasText: /Role\s*user\s*resolver/ })
+		admin.page.getByRole('listitem').filter({ hasText: /Access\s*None\s*Resolver, Approver/ })
 	).toBeVisible();
 	await member.page.goto('/');
 	await expect(member.page.getByRole('link', { name: 'Disputes' })).toBeVisible();
+	await expect(member.page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
 
 	await admin.page.getByLabel('Amount').fill('-250');
 	await admin.page.getByRole('button', { name: 'Apply' }).click();
@@ -88,4 +90,18 @@ test('an admin bans and unbans from the user list', async ({ user }) => {
 	await admin.page.getByRole('button', { name: 'Unban' }).click();
 	await expect(admin.page.getByText('Banned', { exact: true })).toHaveCount(0);
 	await expect(admin.page.getByRole('button', { name: 'Ban' })).toBeVisible();
+});
+
+test('an admin filters users by access', async ({ user }) => {
+	const admin = await user('Warden', 'admin');
+	const approver = await user('Gatekeeper', 'approver');
+	const member = await user('Bystander');
+	const { page } = admin;
+	await page.goto('/admin');
+	await page.getByLabel('Filter by access').selectOption('Approvers');
+	await expect(page).toHaveURL(/access=canApprove/);
+	const row = (u: { id: string }) => page.locator(`a[href="/admin/users/${u.id}"]`);
+	await expect(row(approver)).toBeVisible();
+	await expect(row(admin)).toBeVisible();
+	await expect(row(member)).toHaveCount(0);
 });

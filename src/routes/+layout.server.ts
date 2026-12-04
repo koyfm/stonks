@@ -17,7 +17,11 @@ export const load: LayoutServerLoad = ({ locals }) => {
 			name: locals.user.name,
 			balance: profile.balance,
 			reputation: profile.reputation,
-			role: profile.role,
+			access: {
+				isAdmin: profile.isAdmin,
+				isResolver: profile.isResolver,
+				canApprove: profile.canApprove
+			},
 			canClaim: canClaimDaily(profile, new Date()),
 			portfolio: portfolioValue(db, locals.user.id, profile.balance)
 		},

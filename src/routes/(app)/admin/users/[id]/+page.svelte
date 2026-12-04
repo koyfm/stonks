@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { accessFields, type Access } from '#lib/access.ts';
 	import AuditDetails from '#lib/components/AuditDetails.svelte';
 	import Gem from '#lib/components/Gem.svelte';
 	import Rep from '#lib/components/Rep.svelte';
@@ -16,7 +17,8 @@
 	const message = (action: string) => (form?.action === action ? form.message : undefined);
 	let confirmDelete = $state(false);
 
-	const roles = ['user', 'resolver', 'admin'];
+	const accessKeys = Object.keys(accessFields) as (keyof Access)[];
+	let isAdmin = $derived(data.target.isAdmin);
 </script>
 
 {#snippet error(action: string)}
@@ -49,18 +51,39 @@
 </header>
 
 <div class="mt-6 grid gap-4 md:grid-cols-3">
-	<form method="post" action="?/role" use:enhance class="card p-4">
-		<h3 class="card-title">Role</h3>
-		<p class="mt-1 text-xs text-muted">Resolvers decide disputes. Admins can do everything.</p>
-		<div class="mt-3 flex gap-2">
-			<select name="role" aria-label="Role" class="input capitalize" disabled={data.isSelf}>
-				{#each roles as role (role)}
-					<option value={role} selected={role === t.role}>{role}</option>
+	<form
+		method="post"
+		action="?/access"
+		use:enhance={() =>
+			({ update }) =>
+				update({ reset: false })}
+		class="card p-4"
+	>
+		<h3 class="card-title">Access</h3>
+		{#key t}
+			<div class="mt-3 space-y-2">
+				{#each accessKeys as key (key)}
+					{@const field = accessFields[key]}
+					{@const impliedByAdmin = key !== 'isAdmin' && isAdmin}
+					<label class="flex items-start gap-2 text-sm">
+						<input
+							type="checkbox"
+							name={key}
+							checked={t[key]}
+							disabled={data.isSelf || impliedByAdmin}
+							onchange={key === 'isAdmin' ? (e) => (isAdmin = e.currentTarget.checked) : undefined}
+							class="mt-0.5 rounded accent-accent"
+						/>
+						<span>
+							<span class="font-medium">{field.label}</span>
+							<span class="block text-xs text-muted">{field.hint}</span>
+						</span>
+					</label>
 				{/each}
-			</select>
-			<button class="btn-secondary" disabled={data.isSelf}>Save</button>
-		</div>
-		{@render error('role')}
+			</div>
+		{/key}
+		<button class="mt-3 btn-secondary" disabled={data.isSelf}>Save</button>
+		{@render error('access')}
 	</form>
 
 	<form method="post" action="?/credits" use:enhance class="card p-4">

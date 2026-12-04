@@ -27,6 +27,7 @@ const ac = createAccessControl(defaultStatements);
 const roles = {
 	user: ac.newRole(userAc.statements),
 	resolver: ac.newRole(userAc.statements),
+	approver: ac.newRole(userAc.statements),
 	admin: ac.newRole(adminAc.statements)
 };
 

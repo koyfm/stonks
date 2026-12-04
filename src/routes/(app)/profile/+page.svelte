@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { accessLabels } from '#lib/access.ts';
 	import Gem from '#lib/components/Gem.svelte';
 	import Rep from '#lib/components/Rep.svelte';
 	import { Check, Clock, KeyRound, Link, X } from '@lucide/svelte';
@@ -50,9 +51,9 @@
 		<h1 class="text-2xl font-bold">{account.name}</h1>
 		<div class="text-sm text-muted">
 			{data.email}
-			{#if account.role !== 'user'}
-				· <span class="capitalize">{account.role}</span>
-			{/if}
+			{#each accessLabels(account.access) as label (label)}
+				· {label}
+			{/each}
 		</div>
 	</div>
 </div>
