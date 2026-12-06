@@ -1,6 +1,6 @@
 import { record } from '#lib/server/admin/audit.ts';
-import { db } from '#lib/server/db/index.ts';
 import { backupStore } from '#lib/server/backup/server.ts';
+import { db } from '#lib/server/db/index.ts';
 import { requireAdmin } from '#lib/server/forms.ts';
 import { error } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
