@@ -91,30 +91,25 @@ export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 	}
 };
 
-export const settingGroups: { title: string; description: string; keys: SettingKey[] }[] = [
+export const settingGroups: { title: string; keys: SettingKey[] }[] = [
 	{
 		title: 'Credits',
-		description: 'Credits people receive.',
 		keys: ['startingBalance', 'dailyCredit']
 	},
 	{
 		title: 'Resolution',
-		description: 'Terms for new proposals.',
 		keys: ['resolutionBond', 'disputeWindowHours']
 	},
 	{
 		title: 'Reputation',
-		description: 'How reputation is earned and lost.',
 		keys: ['startingReputation', 'minReputationToResolve', 'reputationGain', 'reputationLoss']
 	},
 	{
 		title: 'Markets',
-		description: 'How new markets are published and priced.',
 		keys: ['requireMarketApproval', 'marketLiquidity']
 	},
 	{
 		title: 'Backups',
-		description: 'Automatic backups of all data.',
 		keys: ['backupIntervalHours', 'backupKeep']
 	}
 ];

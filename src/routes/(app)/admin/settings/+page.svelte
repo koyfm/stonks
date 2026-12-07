@@ -43,7 +43,6 @@
 				<section class="card">
 					<header class="border-b border-line px-5 py-4">
 						<h2 class="card-title">{group.title}</h2>
-						<p class="mt-0.5 text-sm text-muted">{group.description}</p>
 					</header>
 					<div class="divide-y divide-line">
 						{#each group.keys as key (key)}
