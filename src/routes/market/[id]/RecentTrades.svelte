@@ -28,7 +28,7 @@
 						<span class="font-medium">{t.name}</span>
 						{t.side === 'buy' ? 'bought' : 'sold'}
 						<span class={['font-semibold', t.outcome === 'yes' ? 'text-yes' : 'text-no']}>
-							{count(t.shares)}
+							{count(Math.max(1, Math.round(t.shares)))}
 							{outcomeLabel(t.outcome)}
 						</span>
 						at {price(t.credits / t.shares)}
