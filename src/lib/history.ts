@@ -31,5 +31,17 @@ export function priceWindow(
 	const last = line.at(-1);
 	if (!last) return [];
 	line.push({ t: end, price: current ?? last.price });
-	return line;
+	return thin(line, (end.getTime() - line[0]!.t.getTime()) / MAX_POINTS);
+}
+
+const MAX_POINTS = 200;
+
+function thin(line: PricePoint[], gap: number) {
+	const out: PricePoint[] = [];
+	for (const p of line) {
+		const prev = out.at(-1);
+		if (prev && out.length > 1 && p.t.getTime() - prev.t.getTime() < gap) out[out.length - 1] = p;
+		else out.push(p);
+	}
+	return out;
 }
