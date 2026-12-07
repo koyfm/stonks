@@ -26,7 +26,7 @@
 	}
 
 	let mode = $state(initialMode());
-	const signingUp = $derived(mode === 'signUp' && data.passwordLogin);
+	const signingUp = $derived(mode === 'signUp' && data.canSignUp);
 </script>
 
 <div class="mx-auto mt-12 max-w-sm">
@@ -52,8 +52,13 @@
 		{/if}
 
 		{#if data.passwordLogin}
-			<form method="post" action="?/{mode}{redirectTo}" use:enhance class="mt-6 space-y-3">
-				{#if mode === 'signUp'}
+			<form
+				method="post"
+				action="?/{signingUp ? 'signUp' : 'signIn'}{redirectTo}"
+				use:enhance
+				class="mt-6 space-y-3"
+			>
+				{#if signingUp}
 					<input name="name" required placeholder="Name" autocomplete="nickname" class="input" />
 				{/if}
 				<input
@@ -70,11 +75,11 @@
 					required
 					minlength="8"
 					placeholder="Password"
-					autocomplete={mode === 'signIn' ? 'current-password' : 'new-password'}
+					autocomplete={signingUp ? 'new-password' : 'current-password'}
 					class="input"
 				/>
 				<button class="btn-primary w-full py-2.5">
-					{mode === 'signIn' ? 'Log in' : 'Sign up'}
+					{signingUp ? 'Sign up' : 'Log in'}
 				</button>
 			</form>
 		{/if}
@@ -83,7 +88,7 @@
 			<p class="mt-3 notice-error text-center">{form?.message ?? ssoError}</p>
 		{/if}
 
-		{#if data.passwordLogin}
+		{#if data.canSignUp}
 			<p class="mt-6 text-center text-sm text-muted">
 				{mode === 'signIn' ? 'New here?' : 'Already have an account?'}
 				<button

@@ -31,7 +31,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		if (location) redirect(303, location, { external: true });
 	}
 
-	return { ssoName: authOptions.sso?.name, passwordLogin: authOptions.passwordLogin };
+	return {
+		ssoName: authOptions.sso?.name,
+		passwordLogin: authOptions.passwordLogin,
+		canSignUp: authOptions.passwordLogin
+	};
 };
 
 type Mode = 'signIn' | 'signUp';

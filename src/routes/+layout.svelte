@@ -109,7 +109,9 @@
 			{:else}
 				<ThemeToggle />
 				<a href={resolve('/(auth)/login')} class="btn-ghost">Log in</a>
-				<a href={resolve('/(auth)/login?mode=signUp')} class="btn-primary">Sign up</a>
+				{#if data.canSignUp}
+					<a href={resolve('/(auth)/login?mode=signUp')} class="btn-primary">Sign up</a>
+				{/if}
 			{/if}
 		</nav>
 	</div>

@@ -36,7 +36,7 @@ describe('login with password login disabled', () => {
 
 	it('only offers SSO', async () => {
 		const data = await load({ locals: {}, url: new URL('http://localhost/login') } as never);
-		expect(data).toEqual({ ssoName: 'PocketID', passwordLogin: false });
+		expect(data).toEqual({ ssoName: 'PocketID', passwordLogin: false, canSignUp: false });
 	});
 
 	it('rejects password sign in', async () => {
