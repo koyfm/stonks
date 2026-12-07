@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Clock } from '@lucide/svelte';
-	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
 	import { count, dateTime, money, price } from '#lib/format.ts';
+	import { outcomeLabel } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
 
 	let {
@@ -27,10 +27,12 @@
 					<span>
 						<span class="font-medium">{t.name}</span>
 						{t.side === 'buy' ? 'bought' : 'sold'}
-						{count(t.shares)}
-						<OutcomeTag outcome={t.outcome} />
-						for {money(t.credits)}
-						<span class="text-muted">(~{price(t.credits / t.shares)} each)</span>
+						<span class={['font-semibold', t.outcome === 'yes' ? 'text-yes' : 'text-no']}>
+							{count(t.shares)}
+							{outcomeLabel(t.outcome)}
+						</span>
+						at {price(t.credits / t.shares)}
+						<span class="text-muted">({money(t.credits)})</span>
 					</span>
 					<span class="whitespace-nowrap text-muted">
 						<Clock class="inline size-3.5 align-[-0.15em]" />
