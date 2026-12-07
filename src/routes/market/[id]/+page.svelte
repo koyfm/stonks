@@ -43,7 +43,6 @@
 		userId={account?.id ?? null}
 		canDecide={data.canDecide}
 		result={form}
-		settings={data.settings}
 	/>
 {/snippet}
 

@@ -65,7 +65,6 @@
 			{credits(account.portfolio)}
 			<Gem class="size-7" />
 		</div>
-		<div class="mt-1 text-xs text-muted">Credits plus the current value of your shares</div>
 	</div>
 	<div class="card p-5">
 		<div class="text-sm text-muted">Credits</div>
@@ -73,7 +72,6 @@
 			{credits(account.balance)}
 			<Gem class="size-7" />
 		</div>
-		<div class="mt-1 text-xs text-muted">Available to trade</div>
 	</div>
 	<div class="card p-5">
 		<div class="text-sm text-muted">Unrealized profit/loss</div>
@@ -93,7 +91,6 @@
 			{account.reputation}
 			<Rep class="size-7" />
 		</div>
-		<div class="mt-1 text-xs text-muted">Earned by proposing and disputing correctly</div>
 	</div>
 </div>
 

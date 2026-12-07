@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { AlertDialog } from 'bits-ui';
-	import type { Settings } from '#lib/config.ts';
 	import { credits, dateTime } from '#lib/format.ts';
 	import { outcomeLabel } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
@@ -13,8 +12,7 @@
 		now,
 		userId,
 		canDecide,
-		result,
-		settings
+		result
 	}: {
 		market: { status: string; closesAt: Date; outcome: Outcome | null };
 		resolution: {
@@ -34,7 +32,6 @@
 		userId: string | null;
 		canDecide: boolean;
 		result: { action: string; message?: string } | null;
-		settings: Settings;
 	} = $props();
 
 	let confirmDispute = $state(false);
@@ -92,18 +89,7 @@
 		</ol>
 	{/if}
 
-	{#if market.status === 'open' && !closed}
-		<p class="mt-2 text-sm text-muted">
-			Once trading closes on {dateTime(market.closesAt)}, anyone with at least
-			{settings.minReputationToResolve} reputation can propose the outcome by posting a
-			{credits(settings.resolutionBond)} credit bond.
-		</p>
-	{:else if market.status === 'open'}
-		<p class="mt-2 text-sm text-muted">
-			Trading has closed. Propose the outcome by posting a {credits(settings.resolutionBond)} credit bond.
-			If nobody disputes it within {settings.disputeWindowHours} hours it becomes final and you get the
-			bond back.
-		</p>
+	{#if market.status === 'open' && closed}
 		{#if userId}
 			{@render choice('propose', 'Propose')}
 		{:else}
@@ -113,9 +99,7 @@
 		{/if}
 	{:else if market.status === 'proposed' && resolution}
 		<p class="mt-4 text-sm text-muted">
-			Becomes final on {dateTime(resolution.disputeDeadline)} unless disputed. Disputing requires a matching
-			{credits(resolution.bond)} credit bond; a resolver then decides and whoever was wrong loses their
-			bond and reputation.
+			Becomes final on {dateTime(resolution.disputeDeadline)} unless disputed.
 		</p>
 		{#if userId && userId !== resolution.proposerId}
 			<AlertDialog.Root bind:open={confirmDispute}>
@@ -151,7 +135,6 @@
 		{/if}
 	{:else if market.status === 'disputed'}
 		{#if canDecide}
-			<p class="mt-4 text-sm text-muted">As a resolver, decide the correct outcome.</p>
 			{@render choice('decide', 'Resolve')}
 		{:else}
 			<p class="mt-4 text-sm text-muted">Waiting for a resolver to decide.</p>

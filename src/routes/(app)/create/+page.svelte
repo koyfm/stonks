@@ -26,9 +26,6 @@
 
 <div class="mx-auto max-w-2xl">
 	<h1 class="text-2xl font-bold">Create a market</h1>
-	<p class="mt-1 text-sm text-muted">
-		Ask a yes/no question. Trading stops at the closing time, then anyone can propose the outcome.
-	</p>
 
 	<form method="post" enctype="multipart/form-data" use:enhance class="mt-6 space-y-5 card p-6">
 		<ImagePicker />

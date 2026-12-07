@@ -270,8 +270,4 @@
 			</a>
 		{/if}
 	</form>
-
-	<p class="mt-4 text-center text-xs text-faint">
-		Each share pays {SHARE_PAYOUT} credits if its outcome wins and nothing if it loses.
-	</p>
 </div>

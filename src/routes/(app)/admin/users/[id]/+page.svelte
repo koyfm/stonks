@@ -125,9 +125,6 @@
 					<button class="btn-secondary">Unban</button>
 				</form>
 			{:else}
-				<p class="mt-1 text-xs text-muted">
-					Signs the user out and blocks sign-in. Positions and history stay.
-				</p>
 				<form method="post" action="?/ban" use:enhance class="mt-3 flex gap-2">
 					<input name="reason" maxlength="200" placeholder="Reason (optional)" class="input" />
 					<button class="btn-no"><Ban class="size-4" /> Ban</button>
