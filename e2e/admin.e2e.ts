@@ -8,8 +8,8 @@ test('an admin can cancel a market and everyone is refunded', async ({ user }) =
 	await trader.page.getByPlaceholder(/Will it snow/).fill('Will the admin cancel this?');
 	await trader.page.getByPlaceholder(/This market resolves/).fill('Yes if it does.');
 	await trader.page.getByRole('button', { name: 'Create market' }).click();
-	await buy(trader.page, 'Yes', 263);
-	await expect(trader.page.getByText('Bought 5 shares for 263')).toBeVisible();
+	await buy(trader.page, 'Yes', 2.63);
+	await expect(trader.page.getByText('Bought 5 shares for $2.63')).toBeVisible();
 	expect(balance(trader.id)).toBe(737);
 
 	await admin.page.goto(trader.page.url());

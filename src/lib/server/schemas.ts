@@ -11,6 +11,18 @@ const int = (name: string) =>
 		v.integer(`${name} must be a whole number`)
 	);
 
+const money = (name: string) =>
+	v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty(`Enter ${name}`),
+		v.toNumber(`${name} must be a number`),
+		v.check((n) => Number.isFinite(n), `${name} must be a number`),
+		v.transform((n) => n * 100),
+		v.check((n) => Math.abs(n - Math.round(n)) < 1e-6, `Use at most 2 decimals for ${name}`),
+		v.transform(Math.round)
+	);
+
 const outcome = v.picklist(['yes', 'no'], 'Choose Yes or No');
 
 export const TradeForm = v.intersect([
@@ -18,7 +30,7 @@ export const TradeForm = v.intersect([
 	v.variant(
 		'side',
 		[
-			v.object({ side: v.literal('buy'), amount: int('an amount') }),
+			v.object({ side: v.literal('buy'), amount: money('an amount') }),
 			v.object({ side: v.literal('sell'), shares: int('a number of shares') })
 		],
 		'Choose buy or sell'
@@ -71,7 +83,7 @@ export const AccessForm = v.object({
 
 export const CreditsForm = v.object({
 	amount: v.pipe(
-		int('an amount'),
+		money('an amount'),
 		v.check((n) => n !== 0, 'Enter an amount other than 0')
 	)
 });
@@ -89,8 +101,11 @@ export const BanForm = v.object({
 function settingSchema(key: SettingKey): v.GenericSchema<string | undefined, number | boolean> {
 	const field = settingFields[key];
 	if (!('min' in field)) return checkbox;
-	const { label, min } = field;
-	return v.pipe(int(label), v.minValue(min, `${label} must be at least ${min}`));
+	const { label, min, unit } = field;
+	return v.pipe(
+		unit === 'credits' ? money(label) : int(label),
+		v.minValue(min, `${label} must be at least ${min}`)
+	);
 }
 
 export const SettingsForm = v.object(

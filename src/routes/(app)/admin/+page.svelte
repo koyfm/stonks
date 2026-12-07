@@ -1,8 +1,7 @@
 <script lang="ts">
 	import { accessFields, accessLabels, type Access } from '#lib/access.ts';
 	import Rep from '#lib/components/Rep.svelte';
-	import Gem from '#lib/components/Gem.svelte';
-	import { credits, date } from '#lib/format.ts';
+	import { date, money } from '#lib/format.ts';
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -77,7 +76,7 @@
 	>
 		<span>User</span>
 		<span>Access</span>
-		<span class="text-right">Credits</span>
+		<span class="text-right">Cash</span>
 		<span class="text-right">Reputation</span>
 		<span class="text-right">Joined</span>
 		<span></span>
@@ -123,8 +122,7 @@
 					{/each}
 				</span>
 				<span class="hidden text-right whitespace-nowrap tabular-nums md:block">
-					<Gem class="size-3.5" />
-					{credits(u.balance)}
+					{money(u.balance)}
 				</span>
 				<span class="hidden text-right whitespace-nowrap tabular-nums md:block">
 					{u.reputation}

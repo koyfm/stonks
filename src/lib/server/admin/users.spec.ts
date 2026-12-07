@@ -52,15 +52,15 @@ describe('adjustCredits', () => {
 		const kinds = db.select().from(ledger).where(eq(ledger.userId, alice)).all();
 		expect(kinds.filter((l) => l.kind === 'admin_adjust').map((l) => l.amount)).toEqual([250, -50]);
 		expect(listAudit(db, alice).map((a) => a.details)).toEqual([
-			{ label: 'Credits', amount: -50, unit: 'credits' },
-			{ label: 'Credits', amount: 250, unit: 'credits' }
+			{ label: 'Balance', amount: -50, unit: 'credits' },
+			{ label: 'Balance', amount: 250, unit: 'credits' }
 		]);
 	});
 
 	it('cannot go below zero and is admin only', () => {
 		expect(() =>
 			adjustCredits(db, { actorId: admin, userId: alice, amount: -settings.startingBalance - 1 })
-		).toThrow('Not enough credits');
+		).toThrow('Not enough money');
 		expect(() => adjustCredits(db, { actorId: alice, userId: bob, amount: 10 })).toThrow(
 			'Only admins'
 		);

@@ -1,12 +1,11 @@
 <script lang="ts">
-	import Gem from '#lib/components/Gem.svelte';
 	import MarketAvatar from '#lib/components/MarketAvatar.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { toast } from 'svelte-sonner';
 	import { affordable, buyCost, priceOf, sellValue, type Pool } from '#lib/amm.ts';
 	import { SHARE_PAYOUT } from '#lib/config.ts';
-	import { credits, percent } from '#lib/format.ts';
+	import { count, money, price, toAmount } from '#lib/format.ts';
 	import { outcomeLabel } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
 
@@ -37,7 +36,7 @@
 
 	const owned = $derived(available[outcome]);
 	const typed = $derived((side === 'buy' ? amount : shares) ?? 0);
-	const input = $derived(typed);
+	const input = $derived(side === 'buy' ? toAmount(typed) : typed);
 	const sizeFor = (text: string) =>
 		text.length > 14
 			? 'text-xl'
@@ -47,7 +46,7 @@
 					? 'text-3xl'
 					: 'text-4xl';
 	const typedText = $derived(String(typed || ''));
-	const inputSize = $derived(sizeFor(typedText));
+	const inputSize = $derived(sizeFor(`$${typedText}`));
 	const traded = $derived(
 		side === 'buy' ? (input > 0 ? affordable(pool, outcome, input) : 0) : Math.min(input, owned)
 	);
@@ -64,15 +63,14 @@
 		if (input <= 0) return null;
 		if (side === 'sell')
 			return input > owned
-				? `You only have ${credits(owned)} ${outcomeLabel(outcome)} shares.`
+				? `You only have ${count(owned)} ${outcomeLabel(outcome)} shares.`
 				: null;
-		if (balance !== null && input > balance)
-			return `Not enough credits. You have ${credits(balance)}.`;
+		if (balance !== null && input > balance) return `Not enough money. You have ${money(balance)}.`;
 		if (traded === 0) return 'That is not enough to buy a single share.';
 		return null;
 	});
 
-	const addAmount = (n: number) => (amount = (amount ?? 0) + n);
+	const addAmount = (n: number) => (amount = Math.round(((amount ?? 0) + n) * 100) / 100);
 	const sellPart = (part: number) => (shares = Math.floor(owned * part) || undefined);
 </script>
 
@@ -110,7 +108,7 @@
 				if (response.type === 'success') {
 					const done = response.data?.value as { side: string; shares: number; credits: number };
 					toast.success(
-						`${done.side === 'buy' ? 'Bought' : 'Sold'} ${credits(done.shares)} shares for ${credits(done.credits)}`
+						`${done.side === 'buy' ? 'Bought' : 'Sold'} ${count(done.shares)} shares for ${money(done.credits)}`
 					);
 					amount = shares = undefined;
 				} else if (response.type === 'failure') {
@@ -136,7 +134,7 @@
 					]}
 				>
 					{outcomeLabel(o)}
-					<span class="font-medium opacity-80">{percent(priceOf(pool, o))}</span>
+					<span class="font-medium opacity-80">{price(priceOf(pool, o))}</span>
 				</button>
 			{/each}
 		</div>
@@ -149,13 +147,16 @@
 					</label>
 					<div class="flex items-center gap-1 text-xs text-muted">
 						{#if side === 'buy'}
-							Balance {credits(balance ?? 0)}<Gem class="size-3" />
+							Balance {money(balance ?? 0)}
 						{:else}
-							You own {credits(owned)}
+							You own {count(owned)}
 						{/if}
 					</div>
 				</div>
 				<div class={['flex min-w-0 flex-1 items-baseline justify-end font-bold', inputSize]}>
+					{#if side === 'buy'}
+						<span class={amount ? '' : 'text-faint'}>$</span>
+					{/if}
 					<span class="inline-grid min-w-0">
 						<span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-nowrap">
 							{typedText || '0'}
@@ -166,8 +167,8 @@
 								name="amount"
 								type="number"
 								inputmode="numeric"
-								min="1"
-								step="1"
+								min="0.01"
+								step="0.01"
 								required
 								placeholder="0"
 								aria-invalid={problem ? true : undefined}
@@ -190,20 +191,17 @@
 							/>
 						{/if}
 					</span>
-					{#if side === 'buy'}
-						<Gem class="ml-1.5 size-7 self-center" />
-					{/if}
 				</div>
 			</div>
 			<div class="mt-4 flex justify-end gap-1.5">
 				{#if side === 'buy'}
-					{#each [100, 500, 1000, 10000] as n (n)}
+					{#each [1, 5, 10, 100] as n (n)}
 						<button
 							type="button"
-							class="btn-secondary gap-0.5 px-2.5 py-1.5 text-xs"
+							class="btn-secondary px-2.5 py-1.5 text-xs"
 							onclick={() => addAmount(n)}
 						>
-							+{credits(n)}<Gem class="size-3" />
+							+${n}
 						</button>
 					{/each}
 				{:else}
@@ -232,17 +230,17 @@
 						{side === 'buy' ? 'To win' : 'You’ll receive'}
 					</div>
 					<div class="flex items-center gap-1 text-xs whitespace-nowrap text-muted">
-						Avg. price {traded > 0 ? (total / traded).toFixed(1) : '–'}<Gem class="size-3" />
+						Avg. price {traded > 0 ? price(total / traded) : '–'}
 					</div>
 				</div>
 				<div
 					class={[
-						'flex min-w-0 items-center gap-1.5 truncate font-bold',
-						sizeFor(credits(headline)),
+						'min-w-0 truncate font-bold',
+						sizeFor(money(headline)),
 						headline > 0 && 'text-yes'
 					]}
 				>
-					{credits(headline)}<Gem class="size-7 shrink-0" />
+					{money(headline)}
 				</div>
 			</div>
 		{/if}

@@ -21,19 +21,19 @@ export type SettingField<K extends SettingKey> = Settings[K] extends boolean
 export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 	startingBalance: {
 		label: 'Starting balance',
-		hint: 'Credits each new account starts with',
+		hint: 'Money each new account starts with',
 		min: 0,
 		unit: 'credits'
 	},
 	dailyCredit: {
-		label: 'Daily credit',
-		hint: 'Credits everyone can claim once a day',
+		label: 'Daily bonus',
+		hint: 'Money everyone can claim once a day',
 		min: 0,
 		unit: 'credits'
 	},
 	resolutionBond: {
 		label: 'Resolution bond',
-		hint: 'Credits held while proposing or disputing an outcome',
+		hint: 'Money held while proposing or disputing an outcome',
 		min: 0,
 		unit: 'credits'
 	},
@@ -73,7 +73,7 @@ export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 	},
 	marketLiquidity: {
 		label: 'Market liquidity',
-		hint: 'How steady the odds of new markets are. Higher means each trade moves them less. A market can pay out at most about 69 × this many credits more than traders put in.',
+		hint: 'How steady the odds of new markets are. Higher means each trade moves them less. A market can pay out at most about $0.69 × this more than traders put in.',
 		min: 1,
 		unit: 'shares'
 	},

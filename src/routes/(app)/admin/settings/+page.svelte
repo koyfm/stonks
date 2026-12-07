@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { DEFAULT_SETTINGS, type SettingKey, type Settings } from '#lib/config.ts';
 	import { unitIcons } from '#lib/components/unit-icons.ts';
+	import { fromAmount, money, toAmount } from '#lib/format.ts';
 	import { settingFields, settingGroups } from '#lib/settings.ts';
 	import { enhance } from '$app/forms';
 	import { RotateCcw } from '@lucide/svelte';
@@ -13,7 +14,12 @@
 
 	let edits = $state<Partial<Settings>>({});
 
-	const display = (v: Settings[SettingKey]) => (typeof v === 'boolean' ? (v ? 'on' : 'off') : v);
+	const isMoney = (key: SettingKey) => {
+		const field = settingFields[key];
+		return 'unit' in field && field.unit === 'credits';
+	};
+	const display = (key: SettingKey, v: Settings[SettingKey]) =>
+		typeof v === 'boolean' ? (v ? 'on' : 'off') : isMoney(key) ? money(v) : v;
 
 	const edit = (key: SettingKey, v: Settings[SettingKey]) => (edits = { ...edits, [key]: v });
 	const value = (key: SettingKey) => edits[key] ?? data.settings[key];
@@ -55,7 +61,7 @@
 											<span
 												class="rounded bg-accent/10 px-1.5 py-0.5 text-xs font-semibold text-accent"
 											>
-												Unsaved · was {display(data.settings[key])}
+												Unsaved · was {display(key, data.settings[key])}
 											</span>
 										{/if}
 									</span>
@@ -83,11 +89,14 @@
 										<input
 											name={key}
 											type="number"
-											step="1"
+											step={isMoney(key) ? '0.01' : '1'}
 											min={field.min}
 											required
-											value={value(key)}
-											oninput={(e) => edit(key, e.currentTarget.valueAsNumber)}
+											value={isMoney(key) ? fromAmount(value(key) as number) : value(key)}
+											oninput={(e) => {
+												const n = e.currentTarget.valueAsNumber;
+												edit(key, isMoney(key) ? toAmount(n) : n);
+											}}
 											class={[
 												'input text-right tabular-nums',
 												'pl-9',

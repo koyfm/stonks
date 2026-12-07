@@ -8,8 +8,8 @@ test('the price chart shows the traded price over time', async ({ user }) => {
 	await expect(alice.page.getByText('No trades yet')).toBeVisible();
 
 	await bob.page.goto(`/market/${id}`);
-	await buy(bob.page, 'Yes', 861);
-	await expect(bob.page.getByText('Bought 15 shares for 861')).toBeVisible();
+	await buy(bob.page, 'Yes', 8.61);
+	await expect(bob.page.getByText('Bought 15 shares for $8.61')).toBeVisible();
 
 	await bob.page.reload();
 	const chart = bob.page.getByTestId('price-chart');

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import { money } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -35,8 +36,9 @@
 		</h1>
 		{#if signingUp}
 			<p class="mt-2 text-center text-sm text-muted">
-				Start with {data.settings.startingBalance} credits and claim {data.settings.dailyCredit} more
-				every day.
+				Start with {money(data.settings.startingBalance)} and claim {money(
+					data.settings.dailyCredit
+				)} more every day.
 			</p>
 		{/if}
 

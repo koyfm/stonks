@@ -101,7 +101,7 @@ export function adjustCredits(db: Db, input: { actorId: string; userId: string; 
 				actorId: input.actorId,
 				targetId: input.userId,
 				action: 'credits',
-				details: { label: 'Credits', amount: input.amount, unit: 'credits' }
+				details: { label: 'Balance', amount: input.amount, unit: 'credits' }
 			});
 		},
 		{ behavior: 'immediate' }

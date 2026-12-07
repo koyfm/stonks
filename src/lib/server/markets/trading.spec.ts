@@ -64,7 +64,7 @@ describe('trading', () => {
 		).toThrow('not enough to buy a single share');
 		expect(() =>
 			placeTrade(db, { marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', amount: 1001 }, t0)
-		).toThrow('Not enough credits');
+		).toThrow('Not enough money');
 	});
 
 	it('moves the price for the next buyer', () => {
@@ -93,7 +93,7 @@ describe('trading', () => {
 		trade_(alice, 'yes', 'buy', 3);
 		expect(() => trade_(alice, 'yes', 'sell', 4)).toThrow('Not enough shares');
 		expect(() => trade_(alice, 'no', 'sell', 1)).toThrow('Not enough shares');
-		expect(() => trade_(bob, 'yes', 'buy', 40)).toThrow('Not enough credits');
+		expect(() => trade_(bob, 'yes', 'buy', 40)).toThrow('Not enough money');
 	});
 
 	it('rejects bad input and trading after close', () => {

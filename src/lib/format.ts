@@ -1,12 +1,24 @@
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('en');
 
-export const credits = (n: number) => whole.format(n);
-export const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + credits(Math.abs(n));
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const cents = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
+
+const sign = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '');
+
+export const count = (n: number) => whole.format(n);
+export const signed = (n: number) => sign(n) + count(Math.abs(n));
+
+export const money = (amount: number) => dollars.format(amount / 100);
+export const signedMoney = (amount: number) => sign(amount) + money(Math.abs(amount));
+export const price = (amount: number) => `${cents.format(amount)}¢`;
+
+export const toAmount = (value: number) => Math.round(value * 100);
+export const fromAmount = (amount: number) => amount / 100;
 
 export const trend = (n: number) => (n > 0 ? 'text-yes' : n < 0 ? 'text-no' : 'text-muted');
 
-export const volume = (n: number) => compact.format(n);
+export const volume = (amount: number) => `$${compact.format(amount / 100)}`;
 
 export function percent(chance: number) {
 	if (chance > 0 && chance < 1) return '<1%';

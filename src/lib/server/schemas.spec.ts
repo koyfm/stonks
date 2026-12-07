@@ -5,10 +5,10 @@ import { MarketForm, SignUpForm, TradeForm } from './schemas.ts';
 
 describe('form schemas', () => {
 	it('parses a trade', () => {
-		expect(parse(TradeForm, { outcome: 'no', side: 'buy', amount: ' 400 ' })).toEqual({
+		expect(parse(TradeForm, { outcome: 'no', side: 'buy', amount: ' 4.29 ' })).toEqual({
 			outcome: 'no',
 			side: 'buy',
-			amount: 400
+			amount: 429
 		});
 		expect(parse(TradeForm, { outcome: 'yes', side: 'sell', shares: '4' })).toEqual({
 			outcome: 'yes',
@@ -22,6 +22,13 @@ describe('form schemas', () => {
 		expect(() => parse(TradeForm, { ...order, shares: '' })).toThrow('Enter a number of shares');
 		expect(() => parse(TradeForm, { ...order, shares: '1.5' })).toThrow('whole number');
 		expect(() => parse(TradeForm, { ...order, shares: 'abc' })).toThrow(UserError);
+	});
+
+	it('reads dollar amounts with at most 2 decimals', () => {
+		const buy = { outcome: 'yes', side: 'buy' };
+		expect(parse(TradeForm, { ...buy, amount: '10' })).toMatchObject({ amount: 1000 });
+		expect(() => parse(TradeForm, { ...buy, amount: '1.005' })).toThrow('at most 2 decimals');
+		expect(() => parse(TradeForm, { ...buy, amount: '' })).toThrow('Enter an amount');
 	});
 
 	it('rejects unknown outcomes', () => {

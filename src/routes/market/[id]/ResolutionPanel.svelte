@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
 	import { AlertDialog } from 'bits-ui';
-	import { credits, dateTime } from '#lib/format.ts';
+	import { dateTime, money } from '#lib/format.ts';
 	import { outcomeLabel } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
 
@@ -115,8 +115,8 @@
 							Dispute this proposal?
 						</AlertDialog.Title>
 						<AlertDialog.Description class="mt-2 text-sm text-muted">
-							You'll put up a {credits(resolution.bond)} credit bond. A resolver decides the outcome;
-							if the proposal was right you lose the bond and reputation.
+							You'll put up a {money(resolution.bond)} bond. A resolver decides the outcome; if the proposal
+							was right you lose the bond and reputation.
 						</AlertDialog.Description>
 						<form
 							method="post"

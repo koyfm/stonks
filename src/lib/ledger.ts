@@ -2,7 +2,7 @@ import type { LedgerKind } from './server/db/market.schema.ts';
 
 export const ledgerReasons: Record<LedgerKind, string> = {
 	signup: 'Welcome bonus',
-	daily: 'Daily credits',
+	daily: 'Daily bonus',
 	trade: 'Trade',
 	payout: 'Winnings',
 	bond_hold: 'Resolution bond',

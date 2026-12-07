@@ -8,8 +8,8 @@ test('a disputed proposal is decided by a resolver', async ({ user }) => {
 	const resolver = await user('Resolver', 'resolver');
 
 	const id = await createMarket(creator.page, 'Will the resolver side with the disputer?');
-	await buy(creator.page, 'Yes', 102);
-	await expect(creator.page.getByText('Bought 2 shares for 102')).toBeVisible();
+	await buy(creator.page, 'Yes', 1.02);
+	await expect(creator.page.getByText('Bought 2 shares for $1.02')).toBeVisible();
 	closeMarket(id);
 
 	await proposer.page.goto(`/market/${id}`);

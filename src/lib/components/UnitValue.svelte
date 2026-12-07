@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { credits, trend } from '#lib/format.ts';
+	import { count, money, trend } from '#lib/format.ts';
 	import type { SettingUnit } from '#lib/settings.ts';
 	import { unitIcons } from './unit-icons.ts';
 
@@ -10,7 +10,13 @@
 	}: { value: number | string; unit?: SettingUnit; signed?: boolean } = $props();
 
 	const sign = $derived(signed && typeof value === 'number' ? (value < 0 ? '−' : '+') : '');
-	const number = $derived(typeof value === 'number' ? credits(Math.abs(value)) : value);
+	const number = $derived(
+		typeof value !== 'number'
+			? value
+			: unit === 'credits'
+				? money(Math.abs(value))
+				: count(Math.abs(value))
+	);
 </script>
 
 <span
@@ -19,9 +25,9 @@
 		signed && typeof value === 'number' && trend(value)
 	]}
 >
-	{#if unit}
+	{sign}{number}{unit === 'hours' ? 'h' : ''}
+	{#if unit && unit !== 'credits'}
 		{@const Icon = unitIcons[unit]}
 		<Icon class="inline size-3.5 align-[-0.15em] text-muted" />
 	{/if}
-	{sign}{number}{unit === 'hours' ? 'h' : ''}
 </span>

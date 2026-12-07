@@ -49,7 +49,7 @@
 			{emptyMessage}
 		</p>
 		<p class="mt-1 text-sm text-muted">
-			Ask your friends a yes/no question and let them put their credits where their mouth is.
+			Ask your friends a yes/no question and let them put their money where their mouth is.
 		</p>
 		<a href={resolve('/(app)/create')} class="mt-6 btn-primary">Create a market</a>
 	</div>

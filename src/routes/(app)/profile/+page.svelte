@@ -1,12 +1,11 @@
 <script lang="ts">
-	import Gem from '#lib/components/Gem.svelte';
 	import { accessLabels } from '#lib/access.ts';
 	import Rep from '#lib/components/Rep.svelte';
 	import { Check, Clock, KeyRound, Link } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { credits, dateTime, signed, trend } from '#lib/format.ts';
+	import { count, dateTime, money, price, signed, signedMoney, trend } from '#lib/format.ts';
 	import { ledgerReasons } from '#lib/ledger.ts';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
 	import type { PageProps } from './$types';
@@ -62,26 +61,23 @@
 	<div class="card p-5">
 		<div class="text-sm text-muted">Portfolio</div>
 		<div class="mt-1 flex items-center gap-2 text-3xl font-bold">
-			{credits(account.portfolio)}
-			<Gem class="size-7" />
+			{money(account.portfolio)}
 		</div>
 	</div>
 	<div class="card p-5">
-		<div class="text-sm text-muted">Credits</div>
+		<div class="text-sm text-muted">Cash</div>
 		<div class="mt-1 flex items-center gap-2 text-3xl font-bold">
-			{credits(account.balance)}
-			<Gem class="size-7" />
+			{money(account.balance)}
 		</div>
 	</div>
 	<div class="card p-5">
 		<div class="text-sm text-muted">Unrealized profit/loss</div>
 		<div class={['mt-1 flex items-center gap-2 text-3xl font-bold', trend(pnl)]}>
-			{signed(pnl)}
-			<Gem class="size-7" />
+			{signedMoney(pnl)}
 		</div>
 		<div class="mt-1 text-xs text-muted">
 			{cost
-				? `${signed(Math.round((pnl / cost) * 100))}% on ${credits(cost)} invested`
+				? `${signed(Math.round((pnl / cost) * 100))}% on ${money(cost)} invested`
 				: 'No open positions'}
 		</div>
 	</div>
@@ -173,13 +169,12 @@
 								</a>
 								<OutcomeTag outcome={p.outcome} />
 							</td>
-							<td>{(p.cost / p.shares).toFixed(1)} → {Math.round(p.price)}</td>
-							<td class="text-right">{credits(p.shares)}</td>
+							<td>{price(p.cost / p.shares)} → {price(p.price)}</td>
+							<td class="text-right">{count(p.shares)}</td>
 							<td class="text-right font-semibold">
-								{credits(p.value)}
-								<Gem class="size-3.5" />
+								{money(p.value)}
 								<span class={['block text-xs', trend(p.value - p.cost)]}>
-									{signed(p.value - p.cost)}
+									{signedMoney(p.value - p.cost)}
 									({signed(Math.round(((p.value - p.cost) / p.cost) * 100))}%)
 								</span>
 							</td>
@@ -208,8 +203,7 @@
 								{dateTime(entry.createdAt)}
 							</td>
 							<td class={['text-right font-semibold', trend(entry.amount)]}>
-								{signed(entry.amount)}
-								<Gem class="size-3.5" />
+								{signedMoney(entry.amount)}
 							</td>
 						</tr>
 					{:else}

@@ -6,10 +6,13 @@ test('an admin changes settings', async ({ user }) => {
 	await expect(admin.page.getByRole('button', { name: 'Save settings' })).toBeDisabled();
 	await admin.page.getByLabel('Starting reputation').fill('12');
 	await expect(admin.page.getByText('Unsaved · was 10')).toBeVisible();
-	await expect(admin.page.getByText('1 unsaved change')).toBeVisible();
+	await admin.page.getByLabel('Daily bonus').fill('1.50');
+	await expect(admin.page.getByText('Unsaved · was $1.00')).toBeVisible();
+	await expect(admin.page.getByText('2 unsaved changes')).toBeVisible();
 	await admin.page.getByRole('button', { name: 'Save settings' }).click();
 	await expect(admin.page.getByText('Settings saved.')).toBeVisible();
 	await expect(admin.page.getByText(/Unsaved/)).toHaveCount(0);
+	await expect(admin.page.getByLabel('Daily bonus')).toHaveValue('1.5');
 
 	const newcomer = await user('Newcomer');
 	await openUser(admin, newcomer);

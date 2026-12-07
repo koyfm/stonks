@@ -23,10 +23,10 @@ test('an admin manages access, credits and reputation', async ({ user }) => {
 	await expect(member.page.getByRole('link', { name: 'Disputes' })).toBeVisible();
 	await expect(member.page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0);
 
-	await admin.page.getByLabel('Amount').fill('-250');
+	await admin.page.getByLabel('Amount').fill('-2.50');
 	await admin.page.getByRole('button', { name: 'Apply' }).click();
 	await expect(
-		admin.page.getByRole('listitem').filter({ hasText: /Credits\s*−250/ })
+		admin.page.getByRole('listitem').filter({ hasText: /Balance\s*−\$2\.50/ })
 	).toBeVisible();
 	expect(balance(member.id)).toBe(750);
 
@@ -39,7 +39,7 @@ test('an admin manages access, credits and reputation', async ({ user }) => {
 	await admin.page.getByRole('link', { name: 'Audit log' }).click();
 	const memberLink = admin.page.locator(`a[href="/admin/users/${member.id}"]`);
 	await expect(
-		admin.page.getByRole('row').filter({ has: memberLink, hasText: /Credits\s*−250/ })
+		admin.page.getByRole('row').filter({ has: memberLink, hasText: /Balance\s*−\$2\.50/ })
 	).toBeVisible();
 });
 

@@ -25,7 +25,7 @@ describe('settings', () => {
 		expect(getSettings(db).dailyCredit).toBe(150);
 		expect(db.select().from(setting).all()).toEqual([{ key: 'dailyCredit', value: 150 }]);
 		expect(listAudit(db).map((a) => a.details)).toEqual([
-			{ label: 'Daily credit', from: DEFAULT_SETTINGS.dailyCredit, to: 150, unit: 'credits' }
+			{ label: 'Daily bonus', from: DEFAULT_SETTINGS.dailyCredit, to: 150, unit: 'credits' }
 		]);
 
 		updateSettings(db, admin, DEFAULT_SETTINGS);

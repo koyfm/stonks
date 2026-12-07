@@ -53,9 +53,8 @@ export function placeTrade(db: Db, input: TradeInput, now: Date): TradeResult {
 			if ('amount' in input) {
 				if (side !== 'buy') throw new UserError('Sell a number of shares');
 				if (!Number.isInteger(input.amount) || input.amount <= 0)
-					throw new UserError('Enter a whole number of credits');
-				if (input.amount > getProfile(tx, userId).balance)
-					throw new UserError('Not enough credits');
+					throw new UserError('Enter a valid amount');
+				if (input.amount > getProfile(tx, userId).balance) throw new UserError('Not enough money');
 				shares = affordable(pool, outcome, input.amount);
 				if (shares === 0) throw new UserError('That is not enough to buy a single share');
 			} else {
@@ -68,7 +67,7 @@ export function placeTrade(db: Db, input: TradeInput, now: Date): TradeResult {
 
 			if (side === 'buy') {
 				credits = buyCost(pool, outcome, shares);
-				if (credits > getProfile(tx, userId).balance) throw new UserError('Not enough credits');
+				if (credits > getProfile(tx, userId).balance) throw new UserError('Not enough money');
 				adjustBalance(tx, userId, -credits, 'trade', marketId);
 				tx.insert(position)
 					.values({ marketId, userId, outcome, shares, cost: credits })

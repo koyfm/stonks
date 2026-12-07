@@ -52,7 +52,7 @@ export function adjustBalance(
 		.set({ balance: sql`${profile.balance} + ${amount}` })
 		.where(sql`${profile.userId} = ${userId} and ${profile.balance} + ${amount} >= 0`)
 		.run();
-	if (updated.changes === 0) throw new UserError('Not enough credits');
+	if (updated.changes === 0) throw new UserError('Not enough money');
 	db.insert(ledger).values({ userId, amount, kind, marketId }).run();
 }
 

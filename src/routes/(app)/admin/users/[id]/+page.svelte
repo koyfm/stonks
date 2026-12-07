@@ -2,8 +2,7 @@
 	import { accessFields, type Access } from '#lib/access.ts';
 	import AuditDetails from '#lib/components/AuditDetails.svelte';
 	import Rep from '#lib/components/Rep.svelte';
-	import Gem from '#lib/components/Gem.svelte';
-	import { credits, date, dateTime, signed, trend } from '#lib/format.ts';
+	import { date, dateTime, money, signedMoney, trend } from '#lib/format.ts';
 	import { ledgerReasons } from '#lib/ledger.ts';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -40,8 +39,7 @@
 	</h2>
 	<p class="text-sm text-muted">
 		{t.email} · joined {date(t.createdAt)} ·
-		<Gem class="size-3.5" />
-		{credits(t.balance)} ·
+		{money(t.balance)} ·
 		{t.reputation}
 		<Rep class="size-3.5" />
 	</p>
@@ -87,10 +85,10 @@
 	</form>
 
 	<form method="post" action="?/credits" use:enhance class="card p-4">
-		<h3 class="card-title">Adjust credits</h3>
-		<p class="mt-1 text-xs text-muted">Use a negative amount to remove credits.</p>
+		<h3 class="card-title">Adjust balance</h3>
+		<p class="mt-1 text-xs text-muted">Use a negative amount to take money away.</p>
 		<div class="mt-3 flex gap-2">
-			<input name="amount" type="number" step="1" required aria-label="Amount" class="input" />
+			<input name="amount" type="number" step="0.01" required aria-label="Amount" class="input" />
 			<button class="btn-secondary">Apply</button>
 		</div>
 		{@render error('credits')}
@@ -140,7 +138,7 @@
 					This account can’t be deleted because {data.deletionBlocker}.
 				</p>
 			{:else}
-				<p class="mt-1 text-xs text-muted">Permanently removes the account and its credits.</p>
+				<p class="mt-1 text-xs text-muted">Permanently removes the account and its balance.</p>
 				<button class="mt-3 btn-no" onclick={() => (confirmDelete = true)}>
 					<Trash2 class="size-4" /> Delete
 				</button>
@@ -170,7 +168,7 @@
 	</section>
 
 	<section class="card p-4">
-		<h3 class="card-title">Recent credits</h3>
+		<h3 class="card-title">Recent balance changes</h3>
 		<ul class="mt-2 divide-y divide-line text-sm">
 			{#each data.ledger as entry (entry.id)}
 				<li class="flex justify-between gap-4 py-2">
@@ -182,8 +180,7 @@
 						</span>
 					</span>
 					<span class={['font-semibold whitespace-nowrap', trend(entry.amount)]}>
-						<Gem class="size-3.5" />
-						{signed(entry.amount)}
+						{signedMoney(entry.amount)}
 					</span>
 				</li>
 			{/each}

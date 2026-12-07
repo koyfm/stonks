@@ -1,8 +1,7 @@
 <script lang="ts">
-	import Gem from '#lib/components/Gem.svelte';
 	import { Clock } from '@lucide/svelte';
 	import OutcomeTag from '#lib/components/OutcomeTag.svelte';
-	import { credits, dateTime } from '#lib/format.ts';
+	import { count, dateTime, money, price } from '#lib/format.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
 
 	let {
@@ -28,14 +27,10 @@
 					<span>
 						<span class="font-medium">{t.name}</span>
 						{t.side === 'buy' ? 'bought' : 'sold'}
-						{credits(t.shares)}
+						{count(t.shares)}
 						<OutcomeTag outcome={t.outcome} />
-						for {credits(t.credits)}
-						<Gem class="size-3.5" />
-						<span class="text-muted">
-							(~{(t.credits / t.shares).toFixed(1)}
-							<Gem class="size-3.5" /> each)
-						</span>
+						for {money(t.credits)}
+						<span class="text-muted">(~{price(t.credits / t.shares)} each)</span>
 					</span>
 					<span class="whitespace-nowrap text-muted">
 						<Clock class="inline size-3.5 align-[-0.15em]" />
