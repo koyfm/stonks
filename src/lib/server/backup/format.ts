@@ -17,7 +17,6 @@ const backupTables: Table[] = [
 	schema.setting,
 	schema.market,
 	schema.marketImage,
-	schema.order,
 	schema.trade,
 	schema.position,
 	schema.resolution,

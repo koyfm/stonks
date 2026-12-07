@@ -6,6 +6,7 @@ import {
 	index,
 	integer,
 	primaryKey,
+	real,
 	sqliteTable,
 	text
 } from 'drizzle-orm/sqlite-core';
@@ -40,8 +41,6 @@ export const profile = sqliteTable(
 export const ledgerKinds = [
 	'signup',
 	'daily',
-	'order_hold',
-	'order_release',
 	'trade',
 	'payout',
 	'bond_hold',
@@ -88,7 +87,9 @@ export const market = sqliteTable(
 		status: text('status', { enum: marketStatuses }).notNull().default('open'),
 		outcome: text('outcome', { enum: outcomes }),
 		resolvedAt: timestamp('resolved_at'),
-		lastPrice: integer('last_price'),
+		yesShares: integer('yes_shares').notNull().default(0),
+		noShares: integer('no_shares').notNull().default(0),
+		liquidity: integer('liquidity').notNull().default(25),
 		volume: integer('volume').notNull().default(0),
 		hasImage: integer('has_image', { mode: 'boolean' }).notNull().default(false),
 		reviewerId: text('reviewer_id').references(() => user.id, { onDelete: 'set null' }),
@@ -98,31 +99,8 @@ export const market = sqliteTable(
 	(t) => [index('market_status_idx').on(t.status, t.closesAt)]
 );
 
-export const orderSides = ['buy', 'sell'] as const;
-export type OrderSide = (typeof orderSides)[number];
-export const orderStatuses = ['open', 'filled', 'cancelled'] as const;
-
-export const order = sqliteTable(
-	'order',
-	{
-		id: integer('id').primaryKey({ autoIncrement: true }),
-		marketId: text('market_id')
-			.notNull()
-			.references(() => market.id, { onDelete: 'cascade' }),
-		userId: userRef('user_id'),
-		outcome: text('outcome', { enum: outcomes }).notNull(),
-		side: text('side', { enum: orderSides }).notNull(),
-		price: integer('price').notNull(),
-		shares: integer('shares').notNull(),
-		remaining: integer('remaining').notNull(),
-		status: text('status', { enum: orderStatuses }).notNull().default('open'),
-		createdAt: createdAt()
-	},
-	(t) => [
-		index('order_book_idx').on(t.marketId, t.status),
-		index('order_user_idx').on(t.userId, t.status)
-	]
-);
+export const tradeSides = ['buy', 'sell'] as const;
+export type TradeSide = (typeof tradeSides)[number];
 
 export const trade = sqliteTable(
 	'trade',
@@ -131,17 +109,18 @@ export const trade = sqliteTable(
 		marketId: text('market_id')
 			.notNull()
 			.references(() => market.id, { onDelete: 'cascade' }),
-		makerOrderId: integer('maker_order_id')
-			.notNull()
-			.references(() => order.id),
-		takerOrderId: integer('taker_order_id')
-			.notNull()
-			.references(() => order.id),
-		yesPrice: integer('yes_price').notNull(),
+		userId: userRef('user_id'),
+		outcome: text('outcome', { enum: outcomes }).notNull(),
+		side: text('side', { enum: tradeSides }).notNull(),
 		shares: integer('shares').notNull(),
+		credits: integer('credits').notNull(),
+		yesPrice: real('yes_price').notNull(),
 		createdAt: createdAt()
 	},
-	(t) => [index('trade_market_idx').on(t.marketId, t.createdAt)]
+	(t) => [
+		index('trade_market_idx').on(t.marketId, t.createdAt),
+		index('trade_user_idx').on(t.userId)
+	]
 );
 
 export const position = sqliteTable(

@@ -1,5 +1,5 @@
 import { balance } from './db.ts';
-import { expect, placeLimit, test } from './fixtures.ts';
+import { buy, expect, test } from './fixtures.ts';
 
 test('an admin can cancel a market and everyone is refunded', async ({ user }) => {
 	const admin = await user('Boss', 'admin');
@@ -8,9 +8,9 @@ test('an admin can cancel a market and everyone is refunded', async ({ user }) =
 	await trader.page.getByPlaceholder(/Will it snow/).fill('Will the admin cancel this?');
 	await trader.page.getByPlaceholder(/This market resolves/).fill('Yes if it does.');
 	await trader.page.getByRole('button', { name: 'Create market' }).click();
-	await placeLimit(trader.page, 'Yes', 40, 5);
-	await expect(trader.page.getByText('5 shares placed on the book.')).toBeVisible();
-	expect(balance(trader.id)).toBe(800);
+	await buy(trader.page, 'Yes', 263);
+	await expect(trader.page.getByText('Bought 5 shares for 263')).toBeVisible();
+	expect(balance(trader.id)).toBe(737);
 
 	await admin.page.goto(trader.page.url());
 	await admin.page.getByRole('button', { name: 'Cancel market' }).click();

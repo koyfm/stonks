@@ -3,8 +3,8 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getProfile } from '../accounts.ts';
 import { audit, ledger, market } from '../db/market.schema.ts';
-import { placeOrder } from '../markets/trading.ts';
-import { addUser, testDb, totalCredits } from '../test-db.ts';
+import { placeTrade } from '../markets/trading.ts';
+import { addUser, testDb } from '../test-db.ts';
 import { listAudit } from './audit.ts';
 import { adjustCredits, afterBan, deletionBlocker, listUsers, setReputation } from './users.ts';
 
@@ -92,25 +92,9 @@ describe('setReputation', () => {
 });
 
 describe('afterBan', () => {
-	it('releases open orders and records the ban', () => {
+	it('records the ban', () => {
 		createMarket(bob);
-		placeOrder(
-			db,
-			{
-				marketId: 'm',
-				userId: alice,
-				outcome: 'yes',
-				side: 'buy',
-				type: 'limit',
-				price: 40,
-				shares: 5
-			},
-			t0
-		);
-		expect(getProfile(db, alice).balance).toBe(settings.startingBalance - 200);
 		afterBan(db, { actorId: admin, userId: alice, reason: 'spam' });
-		expect(getProfile(db, alice).balance).toBe(settings.startingBalance);
-		expect(totalCredits(db)).toBe(3 * settings.startingBalance);
 		expect(listAudit(db, alice)[0]?.details).toEqual({ label: 'Banned', note: 'spam' });
 	});
 });
@@ -120,19 +104,7 @@ describe('deletionBlocker', () => {
 		expect(deletionBlocker(db, alice)).toBeNull();
 		createMarket(alice);
 		expect(deletionBlocker(db, alice)).toBe('they have created markets');
-		placeOrder(
-			db,
-			{
-				marketId: 'm',
-				userId: bob,
-				outcome: 'yes',
-				side: 'buy',
-				type: 'limit',
-				price: 40,
-				shares: 5
-			},
-			t0
-		);
+		placeTrade(db, { marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', shares: 5 }, t0);
 		expect(deletionBlocker(db, bob)).toBe('they have traded');
 	});
 });

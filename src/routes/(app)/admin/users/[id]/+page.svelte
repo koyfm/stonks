@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { accessFields, type Access } from '#lib/access.ts';
 	import AuditDetails from '#lib/components/AuditDetails.svelte';
-	import Gem from '#lib/components/Gem.svelte';
 	import Rep from '#lib/components/Rep.svelte';
+	import Gem from '#lib/components/Gem.svelte';
 	import { credits, date, dateTime, signed, trend } from '#lib/format.ts';
 	import { ledgerReasons } from '#lib/ledger.ts';
 	import { enhance } from '$app/forms';
@@ -42,8 +42,8 @@
 		{t.email} · joined {date(t.createdAt)} ·
 		<Gem class="size-3.5" />
 		{credits(t.balance)} ·
-		<Rep class="size-3.5" />
 		{t.reputation}
+		<Rep class="size-3.5" />
 	</p>
 	{#if t.banned && t.banReason}
 		<p class="mt-1 text-sm text-no">Reason: {t.banReason}</p>
@@ -126,8 +126,7 @@
 				</form>
 			{:else}
 				<p class="mt-1 text-xs text-muted">
-					Signs the user out, blocks sign-in and cancels their open orders. Positions and history
-					stay.
+					Signs the user out and blocks sign-in. Positions and history stay.
 				</p>
 				<form method="post" action="?/ban" use:enhance class="mt-3 flex gap-2">
 					<input name="reason" maxlength="200" placeholder="Reason (optional)" class="input" />

@@ -13,19 +13,17 @@ const int = (name: string) =>
 
 const outcome = v.picklist(['yes', 'no'], 'Choose Yes or No');
 
-export const OrderForm = v.intersect([
-	v.object({ outcome, side: v.picklist(['buy', 'sell'], 'Choose buy or sell') }),
-	v.variant('type', [
-		v.object({
-			type: v.literal('limit'),
-			price: int('a price'),
-			shares: int('a number of shares')
-		}),
-		v.object({ type: v.literal('market'), shares: int('a number of shares') })
-	])
+export const TradeForm = v.intersect([
+	v.object({ outcome }),
+	v.variant(
+		'side',
+		[
+			v.object({ side: v.literal('buy'), amount: int('an amount') }),
+			v.object({ side: v.literal('sell'), shares: int('a number of shares') })
+		],
+		'Choose buy or sell'
+	)
 ]);
-
-export const CancelForm = v.object({ orderId: int('an order') });
 
 export const OutcomeForm = v.object({ outcome });
 

@@ -1,30 +1,14 @@
+import { priceOf, sellValue, yesChance } from '#lib/amm.ts';
 import type { PricePoint } from '#lib/history.ts';
-import { outcomePrice } from '#lib/outcome.ts';
 import { and, asc, desc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { getProfile, UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
-import { ledger, market, order, position, resolution, trade } from '../db/market.schema.ts';
+import { ledger, market, position, resolution, trade } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
 import { getSettings } from '../settings.ts';
-import { chance, depth, type BookOrder } from './book.ts';
 import { disputeDeadline } from './resolution.ts';
-
-function openOrdersByMarket(db: Db, marketIds: string[]) {
-	const byMarket = new Map<string, BookOrder[]>();
-	if (marketIds.length === 0) return byMarket;
-	const rows = db
-		.select()
-		.from(order)
-		.where(and(inArray(order.marketId, marketIds), eq(order.status, 'open')))
-		.all();
-	for (const o of rows) {
-		const list = byMarket.get(o.marketId) ?? [];
-		list.push(o);
-		byMarket.set(o.marketId, list);
-	}
-	return byMarket;
-}
+import { poolOf } from './trading.ts';
 
 const SPARKLINE_POINTS = 40;
 
@@ -89,11 +73,10 @@ export function listMarkets(db: Db, filter: 'active' | 'resolved', viewerId?: st
 		)
 		.all();
 	const ids = rows.map((m) => m.id);
-	const books = openOrdersByMarket(db, ids);
 	const history = priceHistory(db, ids, SPARKLINE_POINTS);
 	return rows.map((m) => ({
 		...m,
-		chance: chance(books.get(m.id) ?? [], m.lastPrice),
+		chance: yesChance(poolOf(m)),
 		history: history.get(m.id) ?? []
 	}));
 }
@@ -121,8 +104,9 @@ export function createMarket(
 	if (Number.isNaN(input.closesAt.getTime()) || input.closesAt <= now)
 		throw new UserError('The closing time must be in the future');
 
+	const settings = getSettings(db);
 	const needsApproval =
-		getSettings(db).requireMarketApproval && !getProfile(db, input.creatorId).canApprove;
+		settings.requireMarketApproval && !getProfile(db, input.creatorId).canApprove;
 	const id = slugify(question);
 	db.insert(market)
 		.values({
@@ -132,6 +116,7 @@ export function createMarket(
 			rules,
 			creatorId: input.creatorId,
 			closesAt: input.closesAt,
+			liquidity: settings.marketLiquidity,
 			createdAt: now
 		})
 		.run();
@@ -151,7 +136,6 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 		.get();
 	if (!row) return null;
 
-	const book = openOrdersByMarket(db, [id]).get(id) ?? [];
 	const r = db
 		.select({
 			resolution,
@@ -168,44 +152,33 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 
 	const trades = db
 		.select({
-			yesPrice: trade.yesPrice,
 			shares: trade.shares,
+			credits: trade.credits,
 			createdAt: trade.createdAt,
-			side: order.side,
-			outcome: order.outcome,
+			side: trade.side,
+			outcome: trade.outcome,
 			name: user.name
 		})
 		.from(trade)
-		.innerJoin(order, eq(order.id, trade.takerOrderId))
-		.innerJoin(user, eq(user.id, order.userId))
+		.innerJoin(user, eq(user.id, trade.userId))
 		.where(eq(trade.marketId, id))
 		.orderBy(desc(trade.id))
 		.limit(20)
 		.all();
 
-	const mine = userId
-		? {
-				positions: db
-					.select()
-					.from(position)
-					.where(
-						and(eq(position.marketId, id), eq(position.userId, userId), gt(position.shares, 0))
-					)
-					.all(),
-				orders: db
-					.select()
-					.from(order)
-					.where(and(eq(order.marketId, id), eq(order.userId, userId), eq(order.status, 'open')))
-					.orderBy(desc(order.id))
-					.all()
-			}
-		: { positions: [], orders: [] };
+	const positions = userId
+		? db
+				.select()
+				.from(position)
+				.where(and(eq(position.marketId, id), eq(position.userId, userId), gt(position.shares, 0)))
+				.all()
+		: [];
 
 	return {
 		market: row.market,
 		creatorName: row.creatorName,
-		chance: chance(book, row.market.lastPrice),
-		book: { yes: depth(book, 'yes'), no: depth(book, 'no') },
+		chance: yesChance(poolOf(row.market)),
+		pool: poolOf(row.market),
 		resolution: r
 			? {
 					...r.resolution,
@@ -217,7 +190,7 @@ export function getMarketPage(db: Db, id: string, userId: string | undefined) {
 			: null,
 		trades,
 		history: priceHistory(db, [id]).get(id) ?? [],
-		...mine
+		positions
 	};
 }
 
@@ -234,44 +207,24 @@ function openPositions(db: Db, userId: string) {
 			)
 		)
 		.all();
-	const books = openOrdersByMarket(db, [...new Set(rows.map((p) => p.market.id))]);
 	return rows.map(({ position: p, market: m }) => {
-		const yes = chance(books.get(m.id) ?? [], m.lastPrice);
-		const price = outcomePrice(p.outcome, yes);
-		return { ...p, market: m, price, value: Math.round(p.shares * price) };
+		const pool = poolOf(m);
+		return {
+			...p,
+			market: m,
+			price: priceOf(pool, p.outcome),
+			value: sellValue(pool, p.outcome, p.shares)
+		};
 	});
 }
 
-function heldCredits(db: Db, userId: string) {
-	return (
-		db
-			.select({ total: sql<number>`coalesce(sum(${order.remaining} * ${order.price}), 0)` })
-			.from(order)
-			.where(and(eq(order.userId, userId), eq(order.status, 'open'), eq(order.side, 'buy')))
-			.get()?.total ?? 0
-	);
-}
-
 export function portfolioValue(db: Db, userId: string, balance: number) {
-	return (
-		balance +
-		heldCredits(db, userId) +
-		openPositions(db, userId).reduce((sum, p) => sum + p.value, 0)
-	);
+	return balance + openPositions(db, userId).reduce((sum, p) => sum + p.value, 0);
 }
 
 export function getPortfolio(db: Db, userId: string) {
 	return {
-		held: heldCredits(db, userId),
 		positions: openPositions(db, userId),
-		orders: db
-			.select({ order, question: market.question })
-			.from(order)
-			.innerJoin(market, eq(market.id, order.marketId))
-			.where(and(eq(order.userId, userId), eq(order.status, 'open')))
-			.orderBy(desc(order.id))
-			.all()
-			.map((o) => ({ ...o.order, question: o.question })),
 		activity: db
 			.select({ entry: ledger, question: market.question })
 			.from(ledger)

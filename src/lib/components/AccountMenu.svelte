@@ -36,7 +36,8 @@
 			<div class="border-b border-line px-3 pt-2 pb-3">
 				<div class="font-semibold">{name}</div>
 				<div class="mt-0.5 text-xs text-muted">
-					<Rep class="size-3.5" /> Reputation {reputation}
+					Reputation {reputation}
+					<Rep class="size-3.5" />
 					{#if labels.length}
 						· {labels.join(', ')}
 					{/if}

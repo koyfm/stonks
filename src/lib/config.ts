@@ -1,6 +1,4 @@
 export const SHARE_PAYOUT = 100;
-export const MIN_PRICE = 1;
-export const MAX_PRICE = SHARE_PAYOUT - 1;
 
 export const DEFAULT_SETTINGS = {
 	startingBalance: 1000,
@@ -12,6 +10,7 @@ export const DEFAULT_SETTINGS = {
 	reputationGain: 1,
 	reputationLoss: 5,
 	requireMarketApproval: false,
+	marketLiquidity: 25,
 	backupIntervalHours: 24,
 	backupKeep: 7
 };

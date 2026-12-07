@@ -8,7 +8,7 @@ import { updateSettings } from '../settings.ts';
 import { addUser, testDb } from '../test-db.ts';
 import { createMarket, listMarkets } from './queries.ts';
 import { approveMarket, canView, countPendingMarkets, rejectMarket } from './review.ts';
-import { placeOrder } from './trading.ts';
+import { placeTrade } from './trading.ts';
 
 const now = new Date('2026-01-01T12:00:00Z');
 const closesAt = new Date('2026-02-01T00:00:00Z');
@@ -45,11 +45,7 @@ describe('market approval', () => {
 		expect(listMarkets(db, 'active').map((m) => m.id)).toEqual([]);
 		expect(listMarkets(db, 'active', alice).map((m) => m.id)).toEqual([id]);
 		expect(() =>
-			placeOrder(
-				db,
-				{ marketId: id, userId: alice, outcome: 'yes', side: 'buy', type: 'market', shares: 10 },
-				now
-			)
+			placeTrade(db, { marketId: id, userId: alice, outcome: 'yes', side: 'buy', shares: 10 }, now)
 		).toThrow('Trading has closed');
 
 		expect(() => approveMarket(db, { marketId: id, userId: alice }, now)).toThrow(

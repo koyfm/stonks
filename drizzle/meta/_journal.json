@@ -57,6 +57,13 @@
       "when": 1796329511854,
       "tag": "0007_market_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796635854801,
+      "tag": "0008_amm",
+      "breakpoints": true
     }
   ]
 }

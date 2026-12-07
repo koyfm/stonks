@@ -1,32 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { UserError } from './accounts.ts';
 import { parse } from './forms.ts';
-import { MarketForm, OrderForm, SignUpForm } from './schemas.ts';
+import { MarketForm, SignUpForm, TradeForm } from './schemas.ts';
 
 describe('form schemas', () => {
-	it('parses a limit order', () => {
-		expect(
-			parse(OrderForm, { outcome: 'no', side: 'buy', type: 'limit', price: '35', shares: ' 4 ' })
-		).toEqual({ outcome: 'no', side: 'buy', type: 'limit', price: 35, shares: 4 });
-	});
-
-	it('parses a market order', () => {
-		expect(parse(OrderForm, { outcome: 'yes', side: 'sell', type: 'market', shares: '7' })).toEqual(
-			{ outcome: 'yes', side: 'sell', type: 'market', shares: 7 }
-		);
+	it('parses a trade', () => {
+		expect(parse(TradeForm, { outcome: 'no', side: 'buy', amount: ' 400 ' })).toEqual({
+			outcome: 'no',
+			side: 'buy',
+			amount: 400
+		});
+		expect(parse(TradeForm, { outcome: 'yes', side: 'sell', shares: '4' })).toEqual({
+			outcome: 'yes',
+			side: 'sell',
+			shares: 4
+		});
 	});
 
 	it('rejects bad numbers with a readable message', () => {
-		const order = { outcome: 'yes', side: 'buy', type: 'limit', price: '35' };
-		expect(() => parse(OrderForm, { ...order, shares: '' })).toThrow('Enter a number of shares');
-		expect(() => parse(OrderForm, { ...order, shares: '1.5' })).toThrow('whole number');
-		expect(() => parse(OrderForm, { ...order, shares: 'abc' })).toThrow(UserError);
+		const order = { outcome: 'yes', side: 'sell' };
+		expect(() => parse(TradeForm, { ...order, shares: '' })).toThrow('Enter a number of shares');
+		expect(() => parse(TradeForm, { ...order, shares: '1.5' })).toThrow('whole number');
+		expect(() => parse(TradeForm, { ...order, shares: 'abc' })).toThrow(UserError);
 	});
 
 	it('rejects unknown outcomes', () => {
-		expect(() =>
-			parse(OrderForm, { outcome: 'maybe', side: 'buy', type: 'market', shares: '5' })
-		).toThrow('Choose Yes or No');
+		expect(() => parse(TradeForm, { outcome: 'maybe', side: 'buy', amount: '5' })).toThrow(
+			'Choose Yes or No'
+		);
 	});
 
 	it('converts the closing time to a date', () => {

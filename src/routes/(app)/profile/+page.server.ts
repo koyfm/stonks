@@ -1,9 +1,7 @@
 import { auth, authOptions } from '#lib/server/auth.ts';
 import { db } from '#lib/server/db/index.ts';
-import { attempt, formValues, parse, requireUser } from '#lib/server/forms.ts';
+import { requireUser } from '#lib/server/forms.ts';
 import { getPortfolio } from '#lib/server/markets/queries.ts';
-import { cancelOrder } from '#lib/server/markets/trading.ts';
-import { CancelForm } from '#lib/server/schemas.ts';
 import { SSO_PROVIDER_ID } from '#lib/server/sso.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
@@ -38,11 +36,6 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions: Actions = {
-	cancel: async (event) => {
-		const { user } = requireUser(event);
-		const values = await formValues(event.request);
-		return attempt('cancel', () => cancelOrder(db, user.id, parse(CancelForm, values).orderId));
-	},
 	connect: async (event) => {
 		requireUser(event);
 		const { headers } = event.request;

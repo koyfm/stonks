@@ -1,205 +1,133 @@
 <script lang="ts">
 	import Gem from '#lib/components/Gem.svelte';
-	import { Check, ChevronDown, Minus, Plus } from '@lucide/svelte';
+	import MarketAvatar from '#lib/components/MarketAvatar.svelte';
 	import { resolve } from '$app/paths';
 	import { enhance } from '$app/forms';
-	import { Select } from 'bits-ui';
-	import { MAX_PRICE, MIN_PRICE, SHARE_PAYOUT } from '#lib/config.ts';
-	import { affordable, estimate, type Level } from '#lib/estimate.ts';
-	import { credits } from '#lib/format.ts';
-	import { outcomeLabel, outcomePrice } from '#lib/outcome.ts';
+	import { toast } from 'svelte-sonner';
+	import { affordable, buyCost, priceOf, sellValue, type Pool } from '#lib/amm.ts';
+	import { SHARE_PAYOUT } from '#lib/config.ts';
+	import { credits, percent } from '#lib/format.ts';
+	import { outcomeLabel } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
-	type Book = Record<Outcome, { asks: Level[]; bids: Level[] }>;
 
 	let {
-		book,
-		chance,
+		pool,
+		market,
 		balance,
 		available,
 		loggedIn,
 		initialOutcome,
-		result
+		height = $bindable(0)
 	}: {
-		book: Book;
-		chance: number;
+		pool: Pool;
+		market: { id: string; question: string; hasImage: boolean };
 		balance: number | null;
 		available: Record<Outcome, number>;
 		loggedIn: boolean;
 		initialOutcome: Outcome;
-		result: {
-			message?: string;
-			value?: { filled: number; credits: number; resting: number };
-		} | null;
+		height?: number;
 	} = $props();
 
 	let side = $state<'buy' | 'sell'>('buy');
-	let type = $state<'market' | 'limit'>('market');
 	// svelte-ignore state_referenced_locally
 	let outcome = $state<Outcome>(initialOutcome);
-	let price = $state<number>();
+	let amount = $state<number>();
 	let shares = $state<number>();
 	let pending = $state(false);
 
-	const orderTypes = [
-		{ value: 'market', label: 'Market' },
-		{ value: 'limit', label: 'Limit' }
-	];
-
-	function quote(o: Outcome) {
-		const level = side === 'buy' ? book[o].asks[0] : book[o].bids[0];
-		return level?.price;
-	}
-
-	const clampPrice = (p: number) => Math.min(MAX_PRICE, Math.max(MIN_PRICE, p));
-	const fallback = (o: Outcome) => clampPrice(Math.round(outcomePrice(o, chance)));
-
-	const levels = $derived(side === 'buy' ? book[outcome].asks : book[outcome].bids);
-	const wanted = $derived(shares ?? 0);
-	const est = $derived(type === 'market' ? estimate(levels, wanted) : null);
-	const filled = $derived(est ? est.shares : wanted);
-	const total = $derived(est ? est.credits : (price ?? 0) * wanted);
-	const perShare = $derived(est ? est.averagePrice : (price ?? 0));
-	const payout = $derived(filled * SHARE_PAYOUT);
-	const other = $derived<Outcome>(outcome === 'yes' ? 'no' : 'yes');
+	const owned = $derived(available[outcome]);
+	const typed = $derived((side === 'buy' ? amount : shares) ?? 0);
+	const input = $derived(typed);
+	const sizeFor = (text: string) =>
+		text.length > 14
+			? 'text-xl'
+			: text.length > 11
+				? 'text-2xl'
+				: text.length > 8
+					? 'text-3xl'
+					: 'text-4xl';
+	const typedText = $derived(String(typed || ''));
+	const inputSize = $derived(sizeFor(typedText));
+	const traded = $derived(
+		side === 'buy' ? (input > 0 ? affordable(pool, outcome, input) : 0) : Math.min(input, owned)
+	);
+	const total = $derived(
+		traded <= 0
+			? 0
+			: side === 'buy'
+				? buyCost(pool, outcome, traded)
+				: sellValue(pool, outcome, traded)
+	);
+	const headline = $derived(side === 'buy' ? traded * SHARE_PAYOUT : total);
 
 	const problem = $derived.by(() => {
-		if (wanted <= 0) return null;
-		if (side === 'sell' && wanted > available[outcome])
-			return {
-				block: true,
-				text: `You only have ${credits(available[outcome])} ${outcomeLabel(outcome)} shares.`
-			};
-		if (side === 'buy' && balance !== null && total > balance)
-			return { block: true, text: `Not enough credits. You have ${credits(balance)}.` };
-		if (est && levels.length === 0)
-			return {
-				block: true,
-				text: `No one is ${side === 'buy' ? 'selling' : 'buying'} right now. Use a limit order instead.`
-			};
-		if (est && est.shares < wanted)
-			return {
-				block: false,
-				text: `Only ${credits(est.shares)} shares are available right now, so only those will be ${side === 'buy' ? 'bought' : 'sold'}.`
-			};
+		if (input <= 0) return null;
+		if (side === 'sell')
+			return input > owned
+				? `You only have ${credits(owned)} ${outcomeLabel(outcome)} shares.`
+				: null;
+		if (balance !== null && input > balance)
+			return `Not enough credits. You have ${credits(balance)}.`;
+		if (traded === 0) return 'That is not enough to buy a single share.';
 		return null;
 	});
 
-	function setOutcome(o: Outcome) {
-		outcome = o;
-		if (type === 'limit') price = quote(o) ?? fallback(o);
-	}
-
-	function setType(t: 'market' | 'limit') {
-		type = t;
-		if (t === 'limit' && price === undefined) price = quote(outcome) ?? fallback(outcome);
-	}
-
-	const max = () => {
-		if (side === 'sell') shares = available[outcome];
-		else if (type === 'market') shares = affordable(levels, balance ?? 0);
-		else if (price) shares = Math.floor((balance ?? 0) / price);
-		shares ||= undefined;
-	};
-
-	const bump = (value: number | undefined, n: number) => Math.max(0, (value ?? 0) + n) || undefined;
-	const nudgePrice = (n: number) => (price = clampPrice((price ?? fallback(outcome)) + n));
+	const addAmount = (n: number) => (amount = (amount ?? 0) + n);
+	const sellPart = (part: number) => (shares = Math.floor(owned * part) || undefined);
 </script>
 
-{#snippet row(term: string, value: string, strong = false, gem = false)}
-	<div class={['flex justify-between', strong ? 'text-base font-semibold' : 'text-muted']}>
-		<dt>{term}</dt>
-		<dd class="flex items-center gap-1">
-			{#if gem}<Gem class={strong ? 'size-4' : 'size-3.5'} />{/if}{value}
-		</dd>
+<div bind:offsetHeight={height} class="card p-5 shadow-sm">
+	<div class="flex items-center gap-3">
+		<MarketAvatar {market} />
+		<div class="min-w-0">
+			<div class="truncate text-sm text-muted">{market.question}</div>
+			<div class={['font-semibold', outcome === 'yes' ? 'text-yes' : 'text-no']}>
+				{outcomeLabel(outcome)}
+			</div>
+		</div>
 	</div>
-{/snippet}
 
-{#snippet steps(values: number[], current: number | undefined, set: (n: number) => void)}
-	<div class="mt-2 flex flex-wrap justify-end gap-1.5">
-		{#each values as n (n)}
+	<div class="mt-4 mb-5 flex gap-5 border-b border-line">
+		{#each ['buy', 'sell'] as const as s (s)}
 			<button
 				type="button"
-				class="btn-secondary px-2.5 py-1 text-xs"
-				disabled={n < 0 && !current}
-				onclick={() => set(n)}
+				class={['tab capitalize', side === s && 'tab-active']}
+				onclick={() => (side = s)}
 			>
-				{n > 0 ? `+${n}` : `−${-n}`}
+				{s}
 			</button>
 		{/each}
-	</div>
-{/snippet}
-
-{#snippet maxButton()}
-	<button type="button" class="text-xs font-semibold text-accent hover:underline" onclick={max}>
-		Max
-	</button>
-{/snippet}
-
-<div class="card p-4 shadow-sm">
-	<div class="mb-4 flex items-end justify-between border-b border-line">
-		<div class="flex gap-5">
-			{#each ['buy', 'sell'] as const as s (s)}
-				<button
-					type="button"
-					class={['tab capitalize', side === s && 'tab-active']}
-					onclick={() => (side = s)}
-				>
-					{s}
-				</button>
-			{/each}
-		</div>
-		<Select.Root
-			type="single"
-			value={type}
-			onValueChange={(v) => setType(v as 'market' | 'limit')}
-			items={orderTypes}
-		>
-			<Select.Trigger
-				aria-label="Order type"
-				class="mb-1.5 flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-semibold hover:bg-subtle"
-			>
-				{type === 'market' ? 'Market' : 'Limit'}
-				<ChevronDown class="size-4 text-muted" />
-			</Select.Trigger>
-			<Select.Portal>
-				<Select.Content
-					align="end"
-					sideOffset={4}
-					class="z-30 w-36 rounded-xl border border-line bg-surface p-1 text-fg shadow-xl shadow-black/10"
-				>
-					{#each orderTypes as item (item.value)}
-						<Select.Item value={item.value} label={item.label} class="menu-item justify-between">
-							{item.label}
-							{#if type === item.value}<Check class="size-4 text-accent" />{/if}
-						</Select.Item>
-					{/each}
-				</Select.Content>
-			</Select.Portal>
-		</Select.Root>
 	</div>
 
 	<form
 		method="post"
-		action="?/order"
+		action="?/trade"
 		use:enhance={() => {
 			pending = true;
 			return async ({ update, result: response }) => {
 				await update({ reset: false });
 				pending = false;
-				if (response.type === 'success') shares = undefined;
+				if (response.type === 'success') {
+					const done = response.data?.value as { side: string; shares: number; credits: number };
+					toast.success(
+						`${done.side === 'buy' ? 'Bought' : 'Sold'} ${credits(done.shares)} shares for ${credits(done.credits)}`
+					);
+					amount = shares = undefined;
+				} else if (response.type === 'failure') {
+					const message = response.data?.message;
+					toast.error(typeof message === 'string' ? message : 'The trade failed');
+				}
 			};
 		}}
 	>
 		<input type="hidden" name="side" value={side} />
-		<input type="hidden" name="type" value={type} />
 		<input type="hidden" name="outcome" value={outcome} />
 
 		<div class="grid grid-cols-2 gap-2">
 			{#each ['yes', 'no'] as const as o (o)}
-				{@const q = quote(o)}
 				<button
 					type="button"
-					onclick={() => setOutcome(o)}
+					onclick={() => (outcome = o)}
 					aria-pressed={outcome === o}
 					class={[
 						'btn py-3 text-base',
@@ -208,172 +136,138 @@
 					]}
 				>
 					{outcomeLabel(o)}
-					<span class="font-medium opacity-80">{q ?? '–'}</span>
+					<span class="font-medium opacity-80">{percent(priceOf(pool, o))}</span>
 				</button>
 			{/each}
 		</div>
 
-		{#if type === 'limit'}
-			<div class="mt-5 flex items-center justify-between gap-4">
-				<div>
-					<label for="trade-price" class="label">Price per share</label>
-					<p class="text-xs text-muted">
-						{side === 'buy' ? 'The most you’ll pay' : 'The least you’ll accept'}
-					</p>
+		<div class="mt-8">
+			<div class="flex items-center justify-between gap-4">
+				<div class="shrink-0">
+					<label for="trade-input" class="text-lg font-semibold">
+						{side === 'buy' ? 'Amount' : 'Shares'}
+					</label>
+					<div class="flex items-center gap-1 text-xs text-muted">
+						{#if side === 'buy'}
+							Balance {credits(balance ?? 0)}<Gem class="size-3" />
+						{:else}
+							You own {credits(owned)}
+						{/if}
+					</div>
 				</div>
-				<div class="flex items-center rounded-lg border border-line">
-					<button
-						type="button"
-						class="px-3 py-2 text-muted hover:text-fg"
-						aria-label="Lower price"
-						onclick={() => nudgePrice(-1)}
-					>
-						<Minus class="size-4" />
-					</button>
-					<input
-						id="trade-price"
-						name="price"
-						type="number"
-						min={MIN_PRICE}
-						max={MAX_PRICE}
-						step="1"
-						required
-						bind:value={price}
-						class="w-14 [appearance:textfield] border-0 bg-transparent p-0 text-center font-semibold focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none"
-					/>
-					<button
-						type="button"
-						class="px-3 py-2 text-muted hover:text-fg"
-						aria-label="Raise price"
-						onclick={() => nudgePrice(1)}
-					>
-						<Plus class="size-4" />
-					</button>
+				<div class={['flex min-w-0 flex-1 items-baseline justify-end font-bold', inputSize]}>
+					<span class="inline-grid min-w-0">
+						<span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-nowrap">
+							{typedText || '0'}
+						</span>
+						{#if side === 'buy'}
+							<input
+								id="trade-input"
+								name="amount"
+								type="number"
+								inputmode="numeric"
+								min="1"
+								step="1"
+								required
+								placeholder="0"
+								aria-invalid={problem ? true : undefined}
+								bind:value={amount}
+								class="col-start-1 row-start-1 w-0 min-w-full [appearance:textfield] border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none"
+							/>
+						{:else}
+							<input
+								id="trade-input"
+								name="shares"
+								type="number"
+								inputmode="numeric"
+								min="1"
+								step="1"
+								required
+								placeholder="0"
+								aria-invalid={problem ? true : undefined}
+								bind:value={shares}
+								class="col-start-1 row-start-1 w-0 min-w-full [appearance:textfield] border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none"
+							/>
+						{/if}
+					</span>
+					{#if side === 'buy'}
+						<Gem class="ml-1.5 size-7 self-center" />
+					{/if}
+				</div>
+			</div>
+			<div class="mt-4 flex justify-end gap-1.5">
+				{#if side === 'buy'}
+					{#each [100, 500, 1000, 10000] as n (n)}
+						<button
+							type="button"
+							class="btn-secondary gap-0.5 px-2.5 py-1.5 text-xs"
+							onclick={() => addAmount(n)}
+						>
+							+{credits(n)}<Gem class="size-3" />
+						</button>
+					{/each}
+				{:else}
+					{#each [0.25, 0.5, 0.75, 1] as part (part)}
+						<button
+							type="button"
+							class="btn-secondary px-2.5 py-1.5 text-xs"
+							disabled={owned === 0}
+							onclick={() => sellPart(part)}
+						>
+							{part === 1 ? 'Max' : `${part * 100}%`}
+						</button>
+					{/each}
+				{/if}
+			</div>
+		</div>
+
+		{#if input > 0}
+			<div
+				id="trade-summary"
+				aria-live="polite"
+				class="mt-6 flex items-center justify-between gap-4 border-t border-line pt-5"
+			>
+				<div class="shrink-0">
+					<div class="text-lg font-semibold whitespace-nowrap">
+						{side === 'buy' ? 'To win' : 'You’ll receive'}
+					</div>
+					<div class="flex items-center gap-1 text-xs whitespace-nowrap text-muted">
+						Avg. price {traded > 0 ? (total / traded).toFixed(1) : '–'}<Gem class="size-3" />
+					</div>
+				</div>
+				<div
+					class={[
+						'flex min-w-0 items-center gap-1.5 truncate font-bold',
+						sizeFor(credits(headline)),
+						headline > 0 && 'text-yes'
+					]}
+				>
+					{credits(headline)}<Gem class="size-7 shrink-0" />
 				</div>
 			</div>
 		{/if}
 
-		<div class="mt-5">
-			<div class="flex items-baseline justify-between">
-				<label for="trade-shares" class="label">Shares</label>
-				<span class="flex items-center gap-2 text-xs text-muted">
-					{#if side === 'buy'}
-						<span class="flex items-center gap-1">
-							Balance <Gem class="size-3" />{credits(balance ?? 0)}
-						</span>
-					{:else}
-						<span>You own {credits(available[outcome])}</span>
-					{/if}
-					{@render maxButton()}
-				</span>
-			</div>
-			<input
-				id="trade-shares"
-				name="shares"
-				type="number"
-				inputmode="numeric"
-				min="1"
-				step="1"
-				required
-				placeholder="0"
-				aria-invalid={problem?.block || undefined}
-				aria-describedby="trade-summary"
-				bind:value={shares}
-				class="mt-2 input py-3 text-right text-2xl font-semibold"
-			/>
-			{@render steps([-10, -1, 1, 10], shares, (n) => (shares = bump(shares, n)))}
-		</div>
-
-		<div id="trade-summary" aria-live="polite" class="mt-4 border-t border-line pt-4 text-sm">
-			{#if wanted <= 0}
-				<p class="text-muted">
-					Enter how many {outcomeLabel(outcome)} shares you want to {side}.
-				</p>
-			{:else}
-				<dl class="space-y-1.5">
-					{@render row(
-						type === 'market' ? 'Avg. price per share' : 'Price per share',
-						filled
-							? `${type === 'market' ? '~' : ''}${perShare.toFixed(type === 'market' ? 1 : 0)}`
-							: '–',
-						false,
-						true
-					)}
-					{#if side === 'buy'}
-						{@render row('You pay', credits(total), true, true)}
-					{:else}
-						{@render row(
-							type === 'market' ? 'You get' : 'You get once sold',
-							credits(total),
-							true,
-							true
-						)}
-					{/if}
-				</dl>
-
-				{#if side === 'buy' && filled > 0}
-					<div class="mt-3 rounded-lg bg-yes/10 p-3">
-						<div class="flex items-center justify-between font-semibold">
-							<span>If {outcomeLabel(outcome)} wins, you get</span>
-							<span class="flex items-center gap-1 text-base text-yes">
-								<Gem class="size-4" />{credits(payout)}
-							</span>
-						</div>
-						<p class="mt-1 text-xs text-muted">
-							Your {credits(total)} back + {credits(payout - total)} profit. If {outcomeLabel(
-								other
-							)} wins, you get nothing.
-						</p>
-					</div>
-				{/if}
-
-				{#if type === 'limit'}
-					<p class="mt-3 text-xs text-muted">
-						{side === 'buy'
-							? 'Your credits are set aside now. The order waits until someone sells at this price or lower, and you can cancel it any time.'
-							: 'Your shares are set aside now. The order waits until someone buys at this price or higher, and you can cancel it any time.'}
-					</p>
-				{/if}
-
-				{#if problem}
-					<p class={['mt-3 text-xs', problem.block ? 'text-no' : 'text-warn']}>{problem.text}</p>
-				{/if}
-			{/if}
-		</div>
-
+		{#if problem}
+			<p class="mt-3 text-xs text-no">{problem}</p>
+		{/if}
 		{#if loggedIn}
 			<button
 				class={[
-					'mt-4 btn w-full py-3 text-base text-white hover:brightness-110 disabled:opacity-50',
+					'mt-6 btn w-full py-3 text-base text-white hover:brightness-110 disabled:opacity-50',
 					outcome === 'yes' ? 'bg-yes' : 'bg-no'
 				]}
-				disabled={pending || wanted <= 0 || problem?.block}
+				disabled={pending || input <= 0 || Boolean(problem)}
 			>
 				{#if pending}
-					Placing order…
+					{side === 'buy' ? 'Buying' : 'Selling'}…
 				{:else}
-					{side === 'buy' ? 'Buy' : 'Sell'}
-					{wanted > 0 ? credits(wanted) : ''}
-					{outcomeLabel(outcome)}
+					{side === 'buy' ? 'Buy' : 'Sell'} {outcomeLabel(outcome)}
 				{/if}
 			</button>
 		{:else}
-			<a href={resolve('/(auth)/login')} class="mt-4 btn-primary w-full py-3 text-base">
+			<a href={resolve('/(auth)/login')} class="mt-6 btn-primary w-full py-3 text-base">
 				Log in to trade
 			</a>
-		{/if}
-
-		{#if result?.message}
-			<p class="mt-3 notice-error text-center">{result.message}</p>
-		{:else if result?.value}
-			<p class="mt-3 notice-success text-center">
-				{#if result.value.filled}
-					Filled {credits(result.value.filled)} shares for {credits(result.value.credits)}.
-				{/if}
-				{#if result.value.resting}
-					{credits(result.value.resting)} shares placed on the book.
-				{/if}
-			</p>
 		{/if}
 	</form>
 

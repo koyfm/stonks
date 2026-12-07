@@ -47,7 +47,7 @@ test('a banned user is signed out and cannot sign in', async ({ user }) => {
 	const admin = await user('Warden', 'admin');
 	const troll = await user('Troll');
 	await troll.page.goto('/profile');
-	await expect(troll.page.getByText('Open orders')).toBeVisible();
+	await expect(troll.page.getByRole('button', { name: 'Positions' })).toBeVisible();
 
 	await openUser(admin, troll);
 	await admin.page.getByPlaceholder('Reason (optional)').fill('spam');

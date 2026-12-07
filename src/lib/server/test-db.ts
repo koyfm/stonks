@@ -18,21 +18,8 @@ export function addUser(db: ReturnType<typeof testDb>, id: string) {
 }
 
 export function totalCredits(db: ReturnType<typeof testDb>) {
-	const balances = db
+	return db
 		.select({ v: sql<number>`sum(${schema.profile.balance})` })
 		.from(schema.profile)
 		.get()!.v;
-	const held = db
-		.select({ v: sql<number>`coalesce(sum(${schema.order.remaining} * ${schema.order.price}), 0)` })
-		.from(schema.order)
-		.where(sql`${schema.order.status} = 'open' and ${schema.order.side} = 'buy'`)
-		.get()!.v;
-	const yes = db
-		.select({ v: sql<number>`coalesce(sum(${schema.position.shares}), 0)` })
-		.from(schema.position)
-		.where(sql`${schema.position.outcome} = 'yes'`)
-		.get()!.v;
-	const m = db.select().from(schema.market).get();
-	const collateral = m?.status === 'resolved' ? 0 : yes * 100;
-	return balances + held + collateral;
 }

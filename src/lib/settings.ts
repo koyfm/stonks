@@ -1,6 +1,6 @@
 import type { SettingKey, Settings } from './config.ts';
 
-export type SettingUnit = 'credits' | 'hours' | 'reputation' | 'backups';
+export type SettingUnit = 'credits' | 'hours' | 'reputation' | 'backups' | 'shares';
 
 interface NumberField {
 	label: string;
@@ -71,6 +71,12 @@ export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 		label: 'Require approval',
 		hint: 'New markets stay hidden until an approver approves them'
 	},
+	marketLiquidity: {
+		label: 'Market liquidity',
+		hint: 'How steady the odds of new markets are. Higher means each trade moves them less. A market can pay out at most about 69 × this many credits more than traders put in.',
+		min: 1,
+		unit: 'shares'
+	},
 	backupIntervalHours: {
 		label: 'Backup interval',
 		hint: 'Time between automatic backups, 0 to turn them off',
@@ -103,8 +109,8 @@ export const settingGroups: { title: string; description: string; keys: SettingK
 	},
 	{
 		title: 'Markets',
-		description: 'How new markets are published.',
-		keys: ['requireMarketApproval']
+		description: 'How new markets are published and priced.',
+		keys: ['requireMarketApproval', 'marketLiquidity']
 	},
 	{
 		title: 'Backups',

@@ -105,12 +105,9 @@ export async function createMarket(page: Page, question: string) {
 	return new URL(page.url()).pathname.replace('/market/', '');
 }
 
-export async function placeLimit(page: Page, outcome: 'Yes' | 'No', price: number, shares: number) {
-	await page.getByRole('button', { name: new RegExp(`^${outcome}`) }).click();
-	await page.getByRole('combobox', { name: 'Order type' }).click();
-	await page.getByRole('option', { name: 'Limit' }).click();
-	await page.getByLabel('Limit price').fill(String(price));
-	await page.getByLabel('Shares').fill(String(shares));
+export async function buy(page: Page, outcome: 'Yes' | 'No', amount: number) {
+	await page.getByRole('button', { name: new RegExp(`^${outcome} `) }).click();
+	await page.getByLabel('Amount').fill(String(amount));
 	await page.getByRole('button', { name: `Buy ${outcome}` }).click();
 }
 

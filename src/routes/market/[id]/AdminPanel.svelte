@@ -11,12 +11,12 @@
 	const copy = {
 		cancel: {
 			title: 'Cancel this market?',
-			body: 'Trading stops for good. Open orders are released, everyone gets back what they paid for the shares they hold, and any resolution bonds are returned.',
+			body: 'Trading stops for good. Everyone gets back what they paid for the shares they hold, and any resolution bonds are returned.',
 			button: 'Cancel market'
 		},
 		delete: {
 			title: 'Delete this market?',
-			body: 'The market, its order book and its trade history are removed permanently.',
+			body: 'The market and its trade history are removed permanently.',
 			button: 'Delete market'
 		}
 	};

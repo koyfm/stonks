@@ -2,9 +2,8 @@ import { parseAccess, type Access } from '#lib/access.ts';
 import { desc, eq, like, or, sql } from 'drizzle-orm';
 import { adjustBalance, getProfile, UserError } from '../accounts.ts';
 import { user } from '../db/auth.schema.ts';
-import { ledger, market, order, profile, resolution } from '../db/market.schema.ts';
+import { ledger, market, profile, resolution, trade } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
-import { releaseUserOrders } from '../markets/trading.ts';
 import { record } from './audit.ts';
 
 export function requireAdmin(db: Db, userId: string) {
@@ -68,7 +67,7 @@ export function deletionBlocker(db: Db, userId: string) {
 	const checks = [
 		{
 			reason: 'they have traded',
-			found: () => db.select({ id: order.id }).from(order).where(eq(order.userId, userId)).get()
+			found: () => db.select({ id: trade.id }).from(trade).where(eq(trade.userId, userId)).get()
 		},
 		{
 			reason: 'they have created markets',
@@ -136,7 +135,6 @@ export function setReputation(
 export function afterBan(db: Db, input: { actorId: string; userId: string; reason: string }) {
 	db.transaction(
 		(tx) => {
-			releaseUserOrders(tx, input.userId);
 			record(tx, {
 				actorId: input.actorId,
 				targetId: input.userId,

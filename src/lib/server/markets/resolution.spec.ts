@@ -10,7 +10,7 @@ import {
 	disputeResolution,
 	proposeResolution
 } from './resolution.ts';
-import { placeOrder } from './trading.ts';
+import { placeTrade } from './trading.ts';
 
 const t0 = new Date('2026-01-01T12:00:00Z');
 const closesAt = new Date('2026-01-02T00:00:00Z');
@@ -34,33 +34,13 @@ beforeEach(() => {
 });
 
 describe('resolution', () => {
+	let alicePaid: number, bobPaid: number;
+
 	beforeEach(() => {
-		placeOrder(
-			db,
-			{
-				marketId: 'm',
-				userId: alice,
-				outcome: 'yes',
-				side: 'buy',
-				type: 'limit',
-				price: 60,
-				shares: 10
-			},
-			t0
-		);
-		placeOrder(
-			db,
-			{
-				marketId: 'm',
-				userId: bob,
-				outcome: 'no',
-				side: 'buy',
-				type: 'limit',
-				price: 40,
-				shares: 5
-			},
-			t0
-		);
+		const buy = (userId: string, outcome: 'yes' | 'no', shares: number) =>
+			placeTrade(db, { marketId: 'm', userId, outcome, side: 'buy', shares }, t0).credits;
+		alicePaid = buy(alice, 'yes', 10);
+		bobPaid = buy(bob, 'no', 5);
 	});
 
 	it('only allows proposals after close', () => {
@@ -76,12 +56,12 @@ describe('resolution', () => {
 
 		acceptExpiredProposals(db, afterWindow);
 		expect(db.select().from(market).get()).toMatchObject({ status: 'resolved', outcome: 'yes' });
-		expect(balance(alice)).toBe(settings.startingBalance + 200);
-		expect(balance(bob)).toBe(settings.startingBalance - 200);
+		expect(balance(alice)).toBe(settings.startingBalance - alicePaid + 1000);
+		expect(balance(bob)).toBe(settings.startingBalance - bobPaid);
 		expect(getProfile(db, bob).reputation).toBe(
 			settings.startingReputation + settings.reputationGain
 		);
-		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
+		expect(totalCredits(db)).toBe(4 * settings.startingBalance + 1000 - alicePaid - bobPaid);
 	});
 
 	it('lets a resolver overturn a wrong proposal, moving bonds and reputation', () => {
@@ -96,12 +76,14 @@ describe('resolution', () => {
 		).toThrow('not allowed');
 		decideDispute(db, { marketId: 'm', userId: admin, outcome: 'yes' }, afterClose);
 
-		expect(balance(alice)).toBe(settings.startingBalance + 200 + settings.resolutionBond);
-		expect(balance(bob)).toBe(settings.startingBalance - 200 - settings.resolutionBond);
+		expect(balance(alice)).toBe(
+			settings.startingBalance - alicePaid + 1000 + settings.resolutionBond
+		);
+		expect(balance(bob)).toBe(settings.startingBalance - bobPaid - settings.resolutionBond);
 		expect(getProfile(db, bob).reputation).toBe(
 			settings.startingReputation - settings.reputationLoss
 		);
-		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
+		expect(totalCredits(db)).toBe(4 * settings.startingBalance + 1000 - alicePaid - bobPaid);
 	});
 
 	it('blocks proposals from users with too little reputation', () => {

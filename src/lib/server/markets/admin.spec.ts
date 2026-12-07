@@ -2,11 +2,11 @@ import { DEFAULT_SETTINGS as settings } from '#lib/config.ts';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getProfile } from '../accounts.ts';
-import { ledger, market, order, position } from '../db/market.schema.ts';
+import { ledger, market, position, trade } from '../db/market.schema.ts';
 import { addUser, testDb } from '../test-db.ts';
 import { cancelMarket, deleteMarket } from './admin.ts';
 import { proposeResolution } from './resolution.ts';
-import { placeOrder } from './trading.ts';
+import { placeTrade } from './trading.ts';
 
 const t0 = new Date('2026-01-01T12:00:00Z');
 const afterClose = new Date('2026-01-02T01:00:00Z');
@@ -32,26 +32,21 @@ beforeEach(() => {
 		})
 		.run();
 	expect(getProfile(db, admin).isAdmin).toBe(true);
-	const limit = (userId: string, outcome: 'yes' | 'no', price: number, shares: number) =>
-		placeOrder(
-			db,
-			{ marketId: 'm', userId, outcome, side: 'buy', type: 'limit', price, shares },
-			t0
-		);
-	limit(alice, 'yes', 60, 10);
-	limit(bob, 'no', 40, 4);
-	limit(carol, 'no', 30, 5);
+	const buy = (userId: string, outcome: 'yes' | 'no', shares: number) =>
+		placeTrade(db, { marketId: 'm', userId, outcome, side: 'buy', shares }, t0);
+	buy(alice, 'yes', 10);
+	buy(bob, 'no', 4);
+	buy(carol, 'no', 5);
 });
 
 describe('cancelMarket', () => {
-	it('refunds holdings, open orders and bonds', () => {
+	it('refunds holdings and bonds', () => {
 		const start = Object.fromEntries([alice, bob, carol].map((u) => [u, 1000]));
 		proposeResolution(db, { marketId: 'm', userId: carol, outcome: 'no' }, afterClose);
 		cancelMarket(db, { marketId: 'm', userId: admin }, afterClose);
 
 		for (const u of [alice, bob, carol]) expect(balance(u)).toBe(start[u]);
 		expect(db.select().from(position).all()).toEqual([]);
-		expect(db.select().from(order).where(eq(order.status, 'open')).all()).toEqual([]);
 		expect(db.select().from(market).get()?.status).toBe('cancelled');
 		expect(db.select().from(ledger).where(eq(ledger.userId, carol)).all().at(-1)?.amount).toBe(
 			settings.resolutionBond
@@ -70,6 +65,6 @@ describe('deleteMarket', () => {
 		deleteMarket(db, { marketId: 'm', userId: admin });
 		for (const u of [alice, bob, carol]) expect(balance(u)).toBe(1000);
 		expect(db.select().from(market).all()).toEqual([]);
-		expect(db.select().from(order).all()).toEqual([]);
+		expect(db.select().from(trade).all()).toEqual([]);
 	});
 });

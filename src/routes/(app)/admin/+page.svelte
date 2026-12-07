@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { accessFields, accessLabels, type Access } from '#lib/access.ts';
-	import Gem from '#lib/components/Gem.svelte';
 	import Rep from '#lib/components/Rep.svelte';
+	import Gem from '#lib/components/Gem.svelte';
 	import { credits, date } from '#lib/format.ts';
 	import { applyAction, enhance, type SubmitFunction } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
@@ -127,8 +127,8 @@
 					{credits(u.balance)}
 				</span>
 				<span class="hidden text-right whitespace-nowrap tabular-nums md:block">
-					<Rep class="size-3.5" />
 					{u.reputation}
+					<Rep class="size-3.5" />
 				</span>
 				<span class="hidden text-right whitespace-nowrap text-muted md:block">
 					{date(u.createdAt)}
@@ -168,8 +168,8 @@
 			{#if banning}
 				<AlertDialog.Title class="text-lg font-semibold">Ban {banning.name}?</AlertDialog.Title>
 				<AlertDialog.Description class="mt-2 text-sm text-muted">
-					They’re signed out, can’t sign in and their open orders are cancelled. Positions and
-					history stay. You can unban them later.
+					They’re signed out and can’t sign in. Positions and history stay. You can unban them
+					later.
 				</AlertDialog.Description>
 				<form
 					method="post"

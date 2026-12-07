@@ -27,4 +27,15 @@ describe('seed', () => {
 			.get();
 		expect(negative?.n).toBe(0);
 	});
+
+	it('adds the markets again for existing demo users when there are none', async () => {
+		const db = testDb();
+		await seed(db);
+		const before = db.select().from(market).all().length;
+		db.delete(market).run();
+
+		expect(await seed(db)).toBe(true);
+		expect(db.select().from(market).all()).toHaveLength(before);
+		expect(listSeedUsers(db)).toHaveLength(4);
+	});
 });

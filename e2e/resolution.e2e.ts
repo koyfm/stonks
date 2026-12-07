@@ -1,5 +1,5 @@
 import { closeMarket, expireProposal } from './db.ts';
-import { createMarket, expect, placeLimit, test } from './fixtures.ts';
+import { buy, createMarket, expect, test } from './fixtures.ts';
 
 test('a disputed proposal is decided by a resolver', async ({ user }) => {
 	const creator = await user('Creator');
@@ -8,7 +8,8 @@ test('a disputed proposal is decided by a resolver', async ({ user }) => {
 	const resolver = await user('Resolver', 'resolver');
 
 	const id = await createMarket(creator.page, 'Will the resolver side with the disputer?');
-	await placeLimit(creator.page, 'Yes', 50, 2);
+	await buy(creator.page, 'Yes', 102);
+	await expect(creator.page.getByText('Bought 2 shares for 102')).toBeVisible();
 	closeMarket(id);
 
 	await proposer.page.goto(`/market/${id}`);

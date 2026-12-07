@@ -4,11 +4,8 @@ import { record } from '../admin/audit.ts';
 import { requireAdmin } from '../admin/users.ts';
 import { market, position, resolution } from '../db/market.schema.ts';
 import type { Db } from '../db/types.ts';
-import { releaseOpenOrders } from './trading.ts';
 
 function refundMarket(db: Db, marketId: string) {
-	releaseOpenOrders(db, marketId);
-
 	const positions = db.select().from(position).where(eq(position.marketId, marketId)).all();
 	for (const p of positions) adjustBalance(db, p.userId, p.cost, 'refund', marketId);
 	db.delete(position).where(eq(position.marketId, marketId)).run();

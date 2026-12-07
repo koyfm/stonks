@@ -9,8 +9,8 @@ import {
 	proposeResolution
 } from '#lib/server/markets/resolution.ts';
 import { approveMarket, canView, rejectMarket } from '#lib/server/markets/review.ts';
-import { availableShares, cancelOrder, placeOrder } from '#lib/server/markets/trading.ts';
-import { CancelForm, OrderForm, OutcomeForm, RejectForm } from '#lib/server/schemas.ts';
+import { getPosition, placeTrade } from '#lib/server/markets/trading.ts';
+import { OutcomeForm, RejectForm, TradeForm } from '#lib/server/schemas.ts';
 import { error, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -28,8 +28,8 @@ export const load: PageServerLoad = ({ params, locals }) => {
 		available:
 			user && page.market.status === 'open'
 				? {
-						yes: availableShares(db, params.id, user.id, 'yes'),
-						no: availableShares(db, params.id, user.id, 'no')
+						yes: getPosition(db, params.id, user.id, 'yes').shares,
+						no: getPosition(db, params.id, user.id, 'no').shares
 					}
 				: { yes: 0, no: 0 },
 		canDecide: Boolean(
@@ -42,21 +42,16 @@ export const load: PageServerLoad = ({ params, locals }) => {
 };
 
 export const actions: Actions = {
-	order: async (event) => {
+	trade: async (event) => {
 		const { user } = requireUser(event);
 		const values = await formValues(event.request);
-		return attempt('order', () =>
-			placeOrder(
+		return attempt('trade', () =>
+			placeTrade(
 				db,
-				{ ...parse(OrderForm, values), marketId: event.params.id, userId: user.id },
+				{ ...parse(TradeForm, values), marketId: event.params.id, userId: user.id },
 				new Date()
 			)
 		);
-	},
-	cancel: async (event) => {
-		const { user } = requireUser(event);
-		const values = await formValues(event.request);
-		return attempt('cancel', () => cancelOrder(db, user.id, parse(CancelForm, values).orderId));
 	},
 	propose: async (event) => {
 		const { user } = requireUser(event);
