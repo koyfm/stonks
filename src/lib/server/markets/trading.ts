@@ -18,7 +18,7 @@ export type OrderInput = {
 	userId: string;
 	outcome: Outcome;
 	side: OrderSide;
-} & ({ type: 'limit'; price: number; shares: number } | { type: 'market'; amount: number });
+} & ({ type: 'limit'; price: number; shares: number } | { type: 'market'; shares: number });
 
 export interface OrderResult {
 	orderId: number;
@@ -136,12 +136,11 @@ export function placeOrder(db: Db, input: OrderInput, now: Date): OrderResult {
 				if (side === 'buy' && input.price * input.shares > balance)
 					throw new UserError('Not enough credits');
 			} else {
-				if (!isPositiveInt(input.amount)) throw new UserError('Enter a whole amount');
+				if (!isPositiveInt(input.shares)) throw new UserError('Enter a whole number of shares');
 				taker =
 					side === 'buy'
-						? { userId, outcome, side, price: MAX_PRICE, shares: Infinity, budget: input.amount }
-						: { userId, outcome, side, price: MIN_PRICE, shares: input.amount };
-				if (side === 'buy' && input.amount > balance) throw new UserError('Not enough credits');
+						? { userId, outcome, side, price: MAX_PRICE, shares: input.shares }
+						: { userId, outcome, side, price: MIN_PRICE, shares: input.shares };
 			}
 
 			if (side === 'sell' && availableShares(tx, marketId, userId, outcome) < taker.shares)
@@ -155,6 +154,12 @@ export function placeOrder(db: Db, input: OrderInput, now: Date): OrderResult {
 			const filled = fills.reduce((sum, f) => sum + f.shares, 0);
 			if (input.type === 'market' && filled === 0)
 				throw new UserError('No matching orders in the book');
+			if (
+				input.type === 'market' &&
+				side === 'buy' &&
+				fills.reduce((sum, f) => sum + f.shares * outcomePrice(outcome, f.yesPrice), 0) > balance
+			)
+				throw new UserError('Not enough credits');
 
 			const shares = input.type === 'limit' ? input.shares : filled;
 			const resting = shares - filled;

@@ -21,7 +21,7 @@ export const OrderForm = v.intersect([
 			price: int('a price'),
 			shares: int('a number of shares')
 		}),
-		v.object({ type: v.literal('market'), amount: int('an amount') })
+		v.object({ type: v.literal('market'), shares: int('a number of shares') })
 	])
 ]);
 

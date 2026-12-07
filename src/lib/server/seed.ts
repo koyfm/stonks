@@ -87,8 +87,8 @@ function seedData(db: Db, password: string, now: Date) {
 		shares: number,
 		at: Date
 	) => placeOrder(db, { marketId, userId, outcome, side: 'buy', type: 'limit', price, shares }, at);
-	const buy = (marketId: string, userId: string, outcome: 'yes' | 'no', amount: number, at: Date) =>
-		placeOrder(db, { marketId, userId, outcome, side: 'buy', type: 'market', amount }, at);
+	const buy = (marketId: string, userId: string, outcome: 'yes' | 'no', shares: number, at: Date) =>
+		placeOrder(db, { marketId, userId, outcome, side: 'buy', type: 'market', shares }, at);
 	const players = [ids.Alice, ids.Bob, ids.Carol, ids.Dan];
 	const history = (marketId: string, prices: number[], from: Date, to: Date) =>
 		prices.forEach((price, i) => {
@@ -98,16 +98,16 @@ function seedData(db: Db, password: string, now: Date) {
 			const shares = 1 + ((i * 7) % 5);
 			if (i % 2) {
 				limit(marketId, maker, 'no', 100 - price, shares, at);
-				buy(marketId, taker, 'yes', shares * price, at);
+				buy(marketId, taker, 'yes', shares, at);
 			} else {
 				limit(marketId, maker, 'yes', price, shares, at);
-				buy(marketId, taker, 'no', shares * (100 - price), at);
+				buy(marketId, taker, 'no', shares, at);
 			}
 		});
 
 	const resolved = market(ids.Alice, 'Will the office get a new coffee machine?', days(-3));
 	limit(resolved, ids.Carol, 'yes', 60, 5, days(-6));
-	buy(resolved, ids.Dan, 'no', 160, days(-5));
+	buy(resolved, ids.Dan, 'no', 4, days(-5));
 	proposeResolution(db, { marketId: resolved, userId: ids.Carol, outcome: 'yes' }, days(-2));
 	acceptExpiredProposals(db, hours(-48 + DEFAULT_SETTINGS.disputeWindowHours));
 
@@ -117,20 +117,20 @@ function seedData(db: Db, password: string, now: Date) {
 		days(-2)
 	);
 	limit(overturned, ids.Alice, 'yes', 30, 5, days(-6));
-	buy(overturned, ids.Dan, 'no', 140, days(-5));
+	buy(overturned, ids.Dan, 'no', 2, days(-5));
 	proposeResolution(db, { marketId: overturned, userId: ids.Dan, outcome: 'yes' }, days(-1));
 	disputeResolution(db, { marketId: overturned, userId: ids.Alice }, hours(-23));
 	decideDispute(db, { marketId: overturned, userId: ids.Bob, outcome: 'no' }, hours(-22));
 
 	const disputed = market(ids.Alice, 'Will it rain at the BBQ on Saturday?', hours(-6));
 	limit(disputed, ids.Carol, 'yes', 45, 6, days(-3));
-	buy(disputed, ids.Dan, 'no', 275, days(-2));
+	buy(disputed, ids.Dan, 'no', 5, days(-2));
 	proposeResolution(db, { marketId: disputed, userId: ids.Carol, outcome: 'yes' }, hours(-1));
 	disputeResolution(db, { marketId: disputed, userId: ids.Dan }, hours(-0.5));
 
 	const proposed = market(ids.Dan, 'Will Dana finish the marathon?', hours(-3));
 	limit(proposed, ids.Alice, 'yes', 70, 4, days(-4));
-	buy(proposed, ids.Carol, 'no', 120, days(-3));
+	buy(proposed, ids.Carol, 'no', 4, days(-3));
 	proposeResolution(db, { marketId: proposed, userId: ids.Alice, outcome: 'yes' }, hours(-0.5));
 
 	market(ids.Carol, 'Will the book club finish the novel this month?', hours(-1));
@@ -139,7 +139,7 @@ function seedData(db: Db, password: string, now: Date) {
 	history(snow, [22, 25, 20, 18, 21, 15, 17, 14, 12, 13, 11, 10], days(-6.9), days(-6));
 	limit(snow, ids.Alice, 'yes', 8, 20, days(-6));
 	limit(snow, ids.Bob, 'no', 85, 6, days(-5));
-	buy(snow, ids.Carol, 'yes', 60, days(-4));
+	buy(snow, ids.Carol, 'yes', 4, days(-4));
 	limit(snow, ids.Dan, 'yes', 10, 10, days(-3));
 	limit(snow, ids.Carol, 'no', 88, 3, days(-2));
 
@@ -147,7 +147,7 @@ function seedData(db: Db, password: string, now: Date) {
 	history(btc, [40, 42, 45, 43, 38, 36, 39, 35, 37, 34, 33, 31, 32, 30], days(-6.9), days(-6));
 	limit(btc, ids.Bob, 'yes', 30, 10, days(-6));
 	limit(btc, ids.Carol, 'no', 62, 4, days(-5));
-	buy(btc, ids.Dan, 'yes', 200, days(-4));
+	buy(btc, ids.Dan, 'yes', 4, days(-4));
 	limit(btc, ids.Alice, 'yes', 33, 5, days(-1));
 
 	const gym = market(ids.Dan, 'Will Carol go to the gym 10 times this month?', days(20));

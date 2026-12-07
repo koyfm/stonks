@@ -11,8 +11,8 @@ describe('form schemas', () => {
 	});
 
 	it('parses a market order', () => {
-		expect(parse(OrderForm, { outcome: 'yes', side: 'sell', type: 'market', amount: '7' })).toEqual(
-			{ outcome: 'yes', side: 'sell', type: 'market', amount: 7 }
+		expect(parse(OrderForm, { outcome: 'yes', side: 'sell', type: 'market', shares: '7' })).toEqual(
+			{ outcome: 'yes', side: 'sell', type: 'market', shares: 7 }
 		);
 	});
 
@@ -25,7 +25,7 @@ describe('form schemas', () => {
 
 	it('rejects unknown outcomes', () => {
 		expect(() =>
-			parse(OrderForm, { outcome: 'maybe', side: 'buy', type: 'market', amount: '5' })
+			parse(OrderForm, { outcome: 'maybe', side: 'buy', type: 'market', shares: '5' })
 		).toThrow('Choose Yes or No');
 	});
 

@@ -47,7 +47,7 @@ describe('market approval', () => {
 		expect(() =>
 			placeOrder(
 				db,
-				{ marketId: id, userId: alice, outcome: 'yes', side: 'buy', type: 'market', amount: 10 },
+				{ marketId: id, userId: alice, outcome: 'yes', side: 'buy', type: 'market', shares: 10 },
 				now
 			)
 		).toThrow('Trading has closed');

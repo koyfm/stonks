@@ -5,7 +5,7 @@
 	import { enhance } from '$app/forms';
 	import { Select } from 'bits-ui';
 	import { MAX_PRICE, MIN_PRICE, SHARE_PAYOUT } from '#lib/config.ts';
-	import { estimate, type Level } from '#lib/estimate.ts';
+	import { affordable, estimate, type Level } from '#lib/estimate.ts';
 	import { credits } from '#lib/format.ts';
 	import { outcomeLabel, outcomePrice } from '#lib/outcome.ts';
 	import type { Outcome } from '#lib/server/db/market.schema.ts';
@@ -36,7 +36,6 @@
 	let type = $state<'market' | 'limit'>('market');
 	// svelte-ignore state_referenced_locally
 	let outcome = $state<Outcome>(initialOutcome);
-	let amount = $state<number>();
 	let price = $state<number>();
 	let shares = $state<number>();
 	let pending = $state(false);
@@ -55,8 +54,35 @@
 	const fallback = (o: Outcome) => clampPrice(Math.round(outcomePrice(o, chance)));
 
 	const levels = $derived(side === 'buy' ? book[outcome].asks : book[outcome].bids);
-	const est = $derived(type === 'market' ? estimate(levels, side, amount ?? 0) : null);
-	const limitTotal = $derived((price ?? 0) * (shares ?? 0));
+	const wanted = $derived(shares ?? 0);
+	const est = $derived(type === 'market' ? estimate(levels, wanted) : null);
+	const filled = $derived(est ? est.shares : wanted);
+	const total = $derived(est ? est.credits : (price ?? 0) * wanted);
+	const perShare = $derived(est ? est.averagePrice : (price ?? 0));
+	const payout = $derived(filled * SHARE_PAYOUT);
+	const other = $derived<Outcome>(outcome === 'yes' ? 'no' : 'yes');
+
+	const problem = $derived.by(() => {
+		if (wanted <= 0) return null;
+		if (side === 'sell' && wanted > available[outcome])
+			return {
+				block: true,
+				text: `You only have ${credits(available[outcome])} ${outcomeLabel(outcome)} shares.`
+			};
+		if (side === 'buy' && balance !== null && total > balance)
+			return { block: true, text: `Not enough credits. You have ${credits(balance)}.` };
+		if (est && levels.length === 0)
+			return {
+				block: true,
+				text: `No one is ${side === 'buy' ? 'selling' : 'buying'} right now. Use a limit order instead.`
+			};
+		if (est && est.shares < wanted)
+			return {
+				block: false,
+				text: `Only ${credits(est.shares)} shares are available right now, so only those will be ${side === 'buy' ? 'bought' : 'sold'}.`
+			};
+		return null;
+	});
 
 	function setOutcome(o: Outcome) {
 		outcome = o;
@@ -69,11 +95,10 @@
 	}
 
 	const max = () => {
-		if (side === 'sell') {
-			if (type === 'market') amount = available[outcome];
-			else shares = available[outcome];
-		} else if (type === 'market') amount = balance ?? 0;
+		if (side === 'sell') shares = available[outcome];
+		else if (type === 'market') shares = affordable(levels, balance ?? 0);
 		else if (price) shares = Math.floor((balance ?? 0) / price);
+		shares ||= undefined;
 	};
 
 	const bump = (value: number | undefined, n: number) => Math.max(0, (value ?? 0) + n) || undefined;
@@ -83,7 +108,7 @@
 {#snippet row(term: string, value: string, strong = false, gem = false)}
 	<div class={['flex justify-between', strong ? 'text-base font-semibold' : 'text-muted']}>
 		<dt>{term}</dt>
-		<dd class={['flex items-center gap-1', strong && 'text-yes']}>
+		<dd class="flex items-center gap-1">
 			{#if gem}<Gem class={strong ? 'size-4' : 'size-3.5'} />{/if}{value}
 		</dd>
 	</div>
@@ -161,7 +186,7 @@
 			return async ({ update, result: response }) => {
 				await update({ reset: false });
 				pending = false;
-				if (response.type === 'success') amount = shares = undefined;
+				if (response.type === 'success') shares = undefined;
 			};
 		}}
 	>
@@ -188,38 +213,14 @@
 			{/each}
 		</div>
 
-		{#if type === 'market'}
-			<div class="mt-5">
-				<div class="flex items-baseline justify-between">
-					<label for="trade-amount" class="label">{side === 'buy' ? 'Amount' : 'Shares'}</label>
-					<span class="flex items-center gap-2 text-xs text-muted">
-						<span class="flex items-center gap-1">
-							{#if side === 'buy'}<Gem class="size-3" /> {credits(balance ?? 0)}{:else}
-								{credits(available[outcome])} available{/if}
-						</span>
-						{@render maxButton()}
-					</span>
-				</div>
-				<input
-					id="trade-amount"
-					name="amount"
-					type="number"
-					min="1"
-					step="1"
-					required
-					placeholder="0"
-					bind:value={amount}
-					class="mt-2 input py-3 text-right text-2xl font-semibold"
-				/>
-				{@render steps(
-					side === 'buy' ? [-100, -10, 10, 100] : [-10, -1, 1, 10],
-					amount,
-					(n) => (amount = bump(amount, n))
-				)}
-			</div>
-		{:else}
+		{#if type === 'limit'}
 			<div class="mt-5 flex items-center justify-between gap-4">
-				<label for="trade-price" class="label">Limit price</label>
+				<div>
+					<label for="trade-price" class="label">Price per share</label>
+					<p class="text-xs text-muted">
+						{side === 'buy' ? 'The most you’ll pay' : 'The least you’ll accept'}
+					</p>
+				</div>
 				<div class="flex items-center rounded-lg border border-line">
 					<button
 						type="button"
@@ -250,58 +251,111 @@
 					</button>
 				</div>
 			</div>
-			<div class="mt-4">
-				<div class="flex items-baseline justify-between">
-					<label for="trade-shares" class="label">Shares</label>
-					{@render maxButton()}
-				</div>
-				<input
-					id="trade-shares"
-					name="shares"
-					type="number"
-					min="1"
-					step="1"
-					required
-					placeholder="0"
-					bind:value={shares}
-					class="mt-2 input py-3 text-right text-2xl font-semibold"
-				/>
-				{@render steps([-10, -1, 1, 10], shares, (n) => (shares = bump(shares, n)))}
-			</div>
 		{/if}
 
-		<dl class="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
-			{#if est}
-				{#if side === 'buy'}
-					{@render row('Avg. price', est.shares ? est.averagePrice.toFixed(1) : '–')}
-					{@render row('Shares', credits(est.shares))}
-					{@render row('To win', credits(est.shares * SHARE_PAYOUT), true, true)}
-				{:else}
-					{@render row('Avg. price', est.shares ? est.averagePrice.toFixed(1) : '–')}
-					{@render row('You’ll receive', credits(est.credits), true, true)}
+		<div class="mt-5">
+			<div class="flex items-baseline justify-between">
+				<label for="trade-shares" class="label">Shares</label>
+				<span class="flex items-center gap-2 text-xs text-muted">
+					{#if side === 'buy'}
+						<span class="flex items-center gap-1">
+							Balance <Gem class="size-3" />{credits(balance ?? 0)}
+						</span>
+					{:else}
+						<span>You own {credits(available[outcome])}</span>
+					{/if}
+					{@render maxButton()}
+				</span>
+			</div>
+			<input
+				id="trade-shares"
+				name="shares"
+				type="number"
+				inputmode="numeric"
+				min="1"
+				step="1"
+				required
+				placeholder="0"
+				aria-invalid={problem?.block || undefined}
+				aria-describedby="trade-summary"
+				bind:value={shares}
+				class="mt-2 input py-3 text-right text-2xl font-semibold"
+			/>
+			{@render steps([-10, -1, 1, 10], shares, (n) => (shares = bump(shares, n)))}
+		</div>
+
+		<div id="trade-summary" aria-live="polite" class="mt-4 border-t border-line pt-4 text-sm">
+			{#if wanted <= 0}
+				<p class="text-muted">
+					Enter how many {outcomeLabel(outcome)} shares you want to {side}.
+				</p>
+			{:else}
+				<dl class="space-y-1.5">
+					{@render row(
+						type === 'market' ? 'Avg. price per share' : 'Price per share',
+						filled
+							? `${type === 'market' ? '~' : ''}${perShare.toFixed(type === 'market' ? 1 : 0)}`
+							: '–',
+						false,
+						true
+					)}
+					{#if side === 'buy'}
+						{@render row('You pay', credits(total), true, true)}
+					{:else}
+						{@render row(
+							type === 'market' ? 'You get' : 'You get once sold',
+							credits(total),
+							true,
+							true
+						)}
+					{/if}
+				</dl>
+
+				{#if side === 'buy' && filled > 0}
+					<div class="mt-3 rounded-lg bg-yes/10 p-3">
+						<div class="flex items-center justify-between font-semibold">
+							<span>If {outcomeLabel(outcome)} wins, you get</span>
+							<span class="flex items-center gap-1 text-base text-yes">
+								<Gem class="size-4" />{credits(payout)}
+							</span>
+						</div>
+						<p class="mt-1 text-xs text-muted">
+							Your {credits(total)} back + {credits(payout - total)} profit. If {outcomeLabel(
+								other
+							)} wins, you get nothing.
+						</p>
+					</div>
 				{/if}
-				{#if (amount ?? 0) > 0 && levels.length === 0}
-					<p class="pt-1 text-xs text-warn">
-						No one is {side === 'buy' ? 'selling' : 'buying'} right now. Place a limit order instead.
+
+				{#if type === 'limit'}
+					<p class="mt-3 text-xs text-muted">
+						{side === 'buy'
+							? 'Your credits are set aside now. The order waits until someone sells at this price or lower, and you can cancel it any time.'
+							: 'Your shares are set aside now. The order waits until someone buys at this price or higher, and you can cancel it any time.'}
 					</p>
 				{/if}
-			{:else}
-				{@render row(side === 'buy' ? 'Total' : 'You’ll receive', credits(limitTotal), false, true)}
-				{#if side === 'buy'}
-					{@render row('To win', credits((shares ?? 0) * SHARE_PAYOUT), true, true)}
+
+				{#if problem}
+					<p class={['mt-3 text-xs', problem.block ? 'text-no' : 'text-warn']}>{problem.text}</p>
 				{/if}
 			{/if}
-		</dl>
+		</div>
 
 		{#if loggedIn}
 			<button
 				class={[
-					'mt-4 btn w-full py-3 text-base text-white hover:brightness-110',
+					'mt-4 btn w-full py-3 text-base text-white hover:brightness-110 disabled:opacity-50',
 					outcome === 'yes' ? 'bg-yes' : 'bg-no'
 				]}
-				disabled={pending}
+				disabled={pending || wanted <= 0 || problem?.block}
 			>
-				{pending ? 'Placing order…' : `${side === 'buy' ? 'Buy' : 'Sell'} ${outcomeLabel(outcome)}`}
+				{#if pending}
+					Placing order…
+				{:else}
+					{side === 'buy' ? 'Buy' : 'Sell'}
+					{wanted > 0 ? credits(wanted) : ''}
+					{outcomeLabel(outcome)}
+				{/if}
 			</button>
 		{:else}
 			<a href={resolve('/(auth)/login')} class="mt-4 btn-primary w-full py-3 text-base">
@@ -324,6 +378,6 @@
 	</form>
 
 	<p class="mt-4 text-center text-xs text-faint">
-		Each winning share pays {SHARE_PAYOUT} credits.
+		Each share pays {SHARE_PAYOUT} credits if its outcome wins and nothing if it loses.
 	</p>
 </div>

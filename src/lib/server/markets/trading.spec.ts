@@ -64,7 +64,7 @@ describe('trading', () => {
 		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
 	});
 
-	it('spends a market buy amount across levels and keeps the remainder', () => {
+	it('fills a market buy across price levels', () => {
 		placeOrder(
 			db,
 			{
@@ -94,12 +94,36 @@ describe('trading', () => {
 
 		const result = placeOrder(
 			db,
-			{ marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', type: 'market', amount: 300 },
+			{ marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', type: 'market', shares: 7 },
 			t0
 		);
 		expect(result).toMatchObject({ filled: 7, credits: 200 + 100, resting: 0 });
 		expect(balance(bob)).toBe(settings.startingBalance - 300);
 		expect(totalCredits(db)).toBe(4 * settings.startingBalance);
+	});
+
+	it('rejects a market buy the user cannot afford', () => {
+		placeOrder(
+			db,
+			{
+				marketId: 'm',
+				userId: alice,
+				outcome: 'no',
+				side: 'buy',
+				type: 'limit',
+				price: 10,
+				shares: 50
+			},
+			t0
+		);
+		const shares = Math.floor(settings.startingBalance / 90) + 1;
+		expect(() =>
+			placeOrder(
+				db,
+				{ marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', type: 'market', shares },
+				t0
+			)
+		).toThrow('Not enough credits');
 	});
 
 	it('reserves shares in sell orders and merges pairs back into credits', () => {
@@ -147,14 +171,14 @@ describe('trading', () => {
 		expect(() =>
 			placeOrder(
 				db,
-				{ marketId: 'm', userId: alice, outcome: 'yes', side: 'sell', type: 'market', amount: 5 },
+				{ marketId: 'm', userId: alice, outcome: 'yes', side: 'sell', type: 'market', shares: 5 },
 				t0
 			)
 		).toThrow('Not enough shares');
 
 		placeOrder(
 			db,
-			{ marketId: 'm', userId: bob, outcome: 'no', side: 'sell', type: 'market', amount: 6 },
+			{ marketId: 'm', userId: bob, outcome: 'no', side: 'sell', type: 'market', shares: 6 },
 			t0
 		);
 		expect(balance(alice)).toBe(settings.startingBalance - 500 + 6 * 70);
@@ -240,7 +264,7 @@ describe('trading', () => {
 			'Not enough credits'
 		);
 		expect(() => placeOrder(db, { ...base, price: 50, shares: 1 }, afterClose)).toThrow('closed');
-		expect(() => placeOrder(db, { ...base, type: 'market', amount: 10 }, t0)).toThrow(
+		expect(() => placeOrder(db, { ...base, type: 'market', shares: 10 }, t0)).toThrow(
 			'No matching orders'
 		);
 	});
