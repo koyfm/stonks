@@ -31,7 +31,7 @@ export const load: LayoutServerLoad = ({ locals, url, route }) => {
 				canApprove: profile.canApprove
 			},
 			pendingMarkets: profile.canApprove ? countPendingMarkets(db) : 0,
-			canClaim: canClaimDaily(profile, new Date()),
+			canClaim: settings.dailyCredit > 0 && canClaimDaily(profile, new Date()),
 			portfolio: portfolioValue(db, locals.user.id, profile.balance)
 		},
 		canSignUp: false,

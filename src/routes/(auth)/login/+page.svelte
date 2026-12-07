@@ -36,9 +36,8 @@
 		</h1>
 		{#if signingUp}
 			<p class="mt-2 text-center text-sm text-muted">
-				Start with {money(data.settings.startingBalance)} and claim {money(
-					data.settings.dailyCredit
-				)} more every day.
+				Start with {money(data.settings.startingBalance)}{#if data.settings.dailyCredit > 0}
+					and claim {money(data.settings.dailyCredit)} more every day{/if}.
 			</p>
 		{/if}
 
