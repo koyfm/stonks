@@ -30,12 +30,13 @@
 	let side = $state<'buy' | 'sell'>('buy');
 	// svelte-ignore state_referenced_locally
 	let outcome = $state<Outcome>(initialOutcome);
-	let amount = $state<number>();
-	let shares = $state<number>();
+	let amountText = $state('');
+	let sharesText = $state('');
 	let pending = $state(false);
 
 	const owned = $derived(available[outcome]);
-	const typed = $derived((side === 'buy' ? amount : shares) ?? 0);
+	const typedText = $derived(side === 'buy' ? amountText : sharesText);
+	const typed = $derived(Number(typedText) || 0);
 	const input = $derived(side === 'buy' ? toAmount(typed) : typed);
 	const sizeFor = (text: string) =>
 		text.length > 14
@@ -45,7 +46,6 @@
 				: text.length > 8
 					? 'text-3xl'
 					: 'text-4xl';
-	const typedText = $derived(String(typed || ''));
 	const inputSize = $derived(sizeFor(`$${typedText}`));
 	const traded = $derived(
 		side === 'buy' ? (input > 0 ? affordable(pool, outcome, input) : 0) : Math.min(input, owned)
@@ -70,8 +70,18 @@
 		return null;
 	});
 
-	const addAmount = (n: number) => (amount = Math.round(((amount ?? 0) + n) * 100) / 100);
-	const sellPart = (part: number) => (shares = Math.floor(owned * part) || undefined);
+	const decimal = (text: string) =>
+		text
+			.replace(',', '.')
+			.replace(/[^\d.]/g, '')
+			.match(/^\d*(\.\d{0,2})?/)![0];
+	const digits = (text: string) => text.replace(/\D/g, '');
+	const addAmount = (n: number) =>
+		(amountText = String(Math.round(((Number(amountText) || 0) + n) * 100) / 100));
+	const sellPart = (part: number) => {
+		const n = Math.floor(owned * part);
+		sharesText = n > 0 ? String(n) : '';
+	};
 </script>
 
 <div bind:offsetHeight={height} class="card p-5 shadow-sm">
@@ -110,7 +120,7 @@
 					toast.success(
 						`${done.side === 'buy' ? 'Bought' : 'Sold'} ${count(done.shares)} shares for ${money(done.credits)}`
 					);
-					amount = shares = undefined;
+					amountText = sharesText = '';
 				} else if (response.type === 'failure') {
 					const message = response.data?.message;
 					toast.error(typeof message === 'string' ? message : 'The trade failed');
@@ -155,7 +165,7 @@
 				</div>
 				<div class={['flex min-w-0 flex-1 items-baseline justify-end font-bold', inputSize]}>
 					{#if side === 'buy'}
-						<span class={amount ? '' : 'text-faint'}>$</span>
+						<span class={amountText ? '' : 'text-faint'}>$</span>
 					{/if}
 					<span class="inline-grid min-w-0">
 						<span aria-hidden="true" class="invisible col-start-1 row-start-1 whitespace-nowrap">
@@ -165,29 +175,31 @@
 							<input
 								id="trade-input"
 								name="amount"
-								type="number"
-								inputmode="numeric"
-								min="0.01"
-								step="0.01"
+								type="text"
+								inputmode="decimal"
+								autocomplete="off"
 								required
 								placeholder="0"
 								aria-invalid={problem ? true : undefined}
-								bind:value={amount}
-								class="col-start-1 row-start-1 w-0 min-w-full [appearance:textfield] border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none"
+								bind:value={amountText}
+								oninput={(e) =>
+									(amountText = e.currentTarget.value = decimal(e.currentTarget.value))}
+								class="col-start-1 row-start-1 w-0 min-w-full border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0"
 							/>
 						{:else}
 							<input
 								id="trade-input"
 								name="shares"
-								type="number"
-								inputmode="numeric"
-								min="1"
-								step="1"
+								type="text"
+								inputmode="decimal"
+								autocomplete="off"
 								required
 								placeholder="0"
 								aria-invalid={problem ? true : undefined}
-								bind:value={shares}
-								class="col-start-1 row-start-1 w-0 min-w-full [appearance:textfield] border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0 [&::-webkit-inner-spin-button]:appearance-none"
+								bind:value={sharesText}
+								oninput={(e) =>
+									(sharesText = e.currentTarget.value = digits(e.currentTarget.value))}
+								class="col-start-1 row-start-1 w-0 min-w-full border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0"
 							/>
 						{/if}
 					</span>
