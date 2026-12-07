@@ -73,7 +73,7 @@ export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 	},
 	marketLiquidity: {
 		label: 'Market liquidity',
-		hint: 'How steady the odds of new markets are. Higher means each trade moves them less. A market can pay out at most about $0.69 × this more than traders put in.',
+		hint: 'How steady prices are in new markets',
 		min: 1,
 		unit: 'shares'
 	},
