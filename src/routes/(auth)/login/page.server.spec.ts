@@ -10,7 +10,11 @@ const mocks = vi.hoisted(() => ({
 	signInSocial: vi.fn()
 }));
 
+vi.mock('#lib/server/db/index.ts', () => ({ db: {} }));
+vi.mock('#lib/server/settings.ts', () => ({ getSettings: () => ({ allowSignUp: true }) }));
+
 vi.mock('#lib/server/auth.ts', () => ({
+	SIGN_UPS_CLOSED: 'Sign-ups are closed.',
 	authOptions: mocks.authOptions,
 	auth: {
 		api: {
