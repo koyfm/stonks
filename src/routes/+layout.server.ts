@@ -12,7 +12,7 @@ export const load: LayoutServerLoad = ({ locals }) => {
 	const devUsers = dev ? listSeedUsers(db) : [];
 	const settings = getSettings(db);
 	if (!locals.user) {
-		const canSignUp = authOptions.passwordLogin;
+		const canSignUp = authOptions.passwordLogin && settings.allowSignUp;
 		return { account: null, canSignUp, devUsers, settings };
 	}
 	const profile = getProfile(db, locals.user.id);

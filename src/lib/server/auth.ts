@@ -1,5 +1,6 @@
 import { createProfile } from '#lib/server/accounts.ts';
 import { db } from '#lib/server/db/index.ts';
+import { getSettings } from '#lib/server/settings.ts';
 import { parseAuthOptions, SSO_PROVIDER_ID } from '#lib/server/sso.ts';
 import { building } from '$app/env';
 import {
@@ -16,6 +17,7 @@ import {
 } from '$app/env/private';
 import { getRequestEvent } from '$app/server';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
 import { createAccessControl } from 'better-auth/plugins/access';
 import { admin } from 'better-auth/plugins/admin';
@@ -42,6 +44,8 @@ export const authOptions = parseAuthOptions({
 });
 
 const { sso } = authOptions;
+
+export const SIGN_UPS_CLOSED = 'Sign-ups are closed';
 
 function displayName(profile: GenericOAuthUserInfo) {
 	if (profile.name) return profile.name;
@@ -85,6 +89,11 @@ export const auth = betterAuth({
 	databaseHooks: {
 		user: {
 			create: {
+				before: (user) => {
+					if (!getSettings(db).allowSignUp)
+						return Promise.reject(new APIError('FORBIDDEN', { message: SIGN_UPS_CLOSED }));
+					return Promise.resolve({ data: user });
+				},
 				after: (user) => Promise.resolve(createProfile(db, user.id))
 			}
 		}

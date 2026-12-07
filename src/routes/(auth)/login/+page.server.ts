@@ -1,8 +1,10 @@
 import { UserError } from '#lib/server/accounts.ts';
-import { auth, authOptions } from '#lib/server/auth.ts';
+import { auth, authOptions, SIGN_UPS_CLOSED } from '#lib/server/auth.ts';
+import { db } from '#lib/server/db/index.ts';
 import { formValues, parse } from '#lib/server/forms.ts';
 import { safeRedirect } from '#lib/server/redirect.ts';
 import { SignInForm, SignUpForm } from '#lib/server/schemas.ts';
+import { getSettings } from '#lib/server/settings.ts';
 import { SSO_PROVIDER_ID } from '#lib/server/sso.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
@@ -34,7 +36,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		ssoName: authOptions.sso?.name,
 		passwordLogin: authOptions.passwordLogin,
-		canSignUp: authOptions.passwordLogin
+		canSignUp: authOptions.passwordLogin && getSettings(db).allowSignUp
 	};
 };
 
@@ -63,6 +65,7 @@ export const actions: Actions = {
 	},
 	signUp: async ({ request, url }) => {
 		if (!authOptions.passwordLogin) return passwordDisabled('signUp');
+		if (!getSettings(db).allowSignUp) return formError(403, 'signUp', SIGN_UPS_CLOSED);
 		const values = await formValues(request);
 		try {
 			await auth.api.signUpEmail({ body: parse(SignUpForm, values) });

@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
 	minReputationToResolve: 5,
 	reputationGain: 1,
 	reputationLoss: 5,
+	allowSignUp: true,
 	requireMarketApproval: false,
 	marketLiquidity: 25,
 	backupIntervalHours: 24,

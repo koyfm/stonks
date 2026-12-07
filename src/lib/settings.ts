@@ -67,6 +67,10 @@ export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 		min: 0,
 		unit: 'reputation'
 	},
+	allowSignUp: {
+		label: 'Allow sign-ups',
+		hint: 'New people can create an account'
+	},
 	requireMarketApproval: {
 		label: 'Require approval',
 		hint: 'New markets stay hidden until an approver approves them'
@@ -92,6 +96,10 @@ export const settingFields: { [K in SettingKey]: SettingField<K> } = {
 };
 
 export const settingGroups: { title: string; keys: SettingKey[] }[] = [
+	{
+		title: 'Accounts',
+		keys: ['allowSignUp']
+	},
 	{
 		title: 'Credits',
 		keys: ['startingBalance', 'dailyCredit']
