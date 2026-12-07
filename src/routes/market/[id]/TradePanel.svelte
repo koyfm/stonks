@@ -163,7 +163,14 @@
 						{/if}
 					</div>
 				</div>
-				<div class={['flex min-w-0 flex-1 items-baseline justify-end font-bold', inputSize]}>
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+				<div
+					class={[
+						'flex min-w-0 flex-1 cursor-text items-baseline justify-end self-stretch font-bold',
+						inputSize
+					]}
+					onclick={() => document.getElementById('trade-input')?.focus()}
+				>
 					{#if side === 'buy'}
 						<span class={amountText ? '' : 'text-faint'}>$</span>
 					{/if}
