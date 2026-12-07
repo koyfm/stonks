@@ -45,3 +45,6 @@ function thin(line: PricePoint[], gap: number) {
 	}
 	return out;
 }
+
+export const priceAt = (points: readonly PricePoint[], t: Date) =>
+	points.findLast((p) => p.t <= t) ?? points[0];
