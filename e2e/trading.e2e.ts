@@ -16,7 +16,7 @@ test('buying shares shows the cost and moves the odds', async ({ user }) => {
 	await expect(bob.page.locator('#trade-summary')).toContainText('Avg. price 41.7¢');
 	await bob.page.getByRole('button', { name: 'Buy Yes' }).click();
 	await expect(bob.page.getByText('Bought 3.12 shares for $1.30')).toBeVisible();
-	await expect(bob.page.getByText('· avg. 41.7¢')).toBeVisible();
+	await expect(bob.page.getByRole('cell', { name: '41.7¢' })).toBeVisible();
 
 	await bob.page.getByRole('link', { name: 'Portfolio' }).first().click();
 	await expect(bob.page.getByRole('link', { name: 'Will the e2e test pass?' })).toBeVisible();
@@ -37,7 +37,7 @@ test('shares can be sold back', async ({ user }) => {
 	await expect(bob.page.locator('#trade-summary')).toContainText('You’ll receive');
 	await bob.page.getByRole('button', { name: 'Sell Yes' }).click();
 	await expect(bob.page.getByText('Sold 3 shares for $1.24')).toBeVisible();
-	await expect(bob.page.getByText('Your activity')).toBeHidden();
+	await expect(bob.page.getByText('Your position')).toBeHidden();
 });
 
 test('you cannot buy more than you can afford', async ({ user }) => {

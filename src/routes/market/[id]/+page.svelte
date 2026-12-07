@@ -90,12 +90,11 @@
 			</PriceChart>
 		</div>
 
-		<YourActivity market={m} positions={data.positions} />
-
 		<section class="card p-4">
 			<h2 class="card-title">Rules</h2>
 			<p class="mt-2 text-sm leading-relaxed whitespace-pre-line text-muted">{m.rules}</p>
 		</section>
+		<YourActivity market={m} pool={data.pool} positions={data.positions} />
 
 		<RecentTrades trades={data.trades} />
 	</div>
