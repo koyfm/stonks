@@ -259,9 +259,6 @@
 			</div>
 		{/if}
 
-		{#if problem}
-			<p class="mt-3 text-xs text-no">{problem}</p>
-		{/if}
 		{#if loggedIn}
 			<button
 				class={[

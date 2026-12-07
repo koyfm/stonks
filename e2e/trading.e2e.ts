@@ -46,11 +46,7 @@ test('you cannot buy more than you can afford', async ({ user }) => {
 	await alice.page.getByRole('button', { name: '+$10', exact: true }).click();
 	await alice.page.getByRole('button', { name: '+$1', exact: true }).click();
 	await expect(alice.page.getByLabel('Amount')).toHaveValue('11');
-	await expect(alice.page.getByText('Not enough money. You have $10.00.')).toBeVisible();
 	await expect(alice.page.getByRole('button', { name: 'Buy Yes' })).toBeDisabled();
-
-	await alice.page.getByLabel('Amount').fill('0.30');
-	await expect(alice.page.getByText('not enough to buy a single share')).toBeVisible();
 
 	await alice.page.getByLabel('Amount').fill('10');
 	await expect(alice.page.locator('#trade-summary')).toContainText('$17.00');
