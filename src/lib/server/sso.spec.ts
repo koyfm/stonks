@@ -37,7 +37,7 @@ describe('parseAuthOptions', () => {
 	});
 
 	it('can auto-launch SSO', () => {
-		expect(parseAuthOptions({ ...oidc, OIDC_AUTO_LAUNCH: 'on' }).sso?.autoLaunch).toBe(true);
+		expect(parseAuthOptions({ ...oidc, OIDC_AUTO_LAUNCH: 'true' }).sso?.autoLaunch).toBe(true);
 	});
 
 	it('rejects a partial OIDC config', () => {
@@ -45,11 +45,11 @@ describe('parseAuthOptions', () => {
 	});
 
 	it('can disable password login when SSO is configured', () => {
-		expect(parseAuthOptions({ ...oidc, AUTH_PASSWORD_LOGIN: 'off' }).passwordLogin).toBe(false);
+		expect(parseAuthOptions({ ...oidc, AUTH_PASSWORD_LOGIN: '0' }).passwordLogin).toBe(false);
 	});
 
 	it('refuses to disable password login without SSO', () => {
-		expect(() => parseAuthOptions({ AUTH_PASSWORD_LOGIN: 'off' })).toThrow(/requires OIDC/);
+		expect(() => parseAuthOptions({ AUTH_PASSWORD_LOGIN: 'false' })).toThrow(/requires OIDC/);
 	});
 });
 
@@ -66,5 +66,11 @@ describe('discoveryUrl', () => {
 		]
 	])('%s', (issuer, expected) => {
 		expect(discoveryUrl(issuer)).toBe(expected);
+	});
+
+	it('rejects flags other than true, false, 1 or 0', () => {
+		expect(() => parseAuthOptions({ ...oidc, OIDC_AUTO_LAUNCH: 'on' })).toThrow(
+			/true, false, 1 or 0/
+		);
 	});
 });

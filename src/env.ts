@@ -1,3 +1,4 @@
+import { parseFlag } from '#lib/flag.ts';
 import { building } from '$app/env';
 import { defineEnvVars } from '@sveltejs/kit/env';
 
@@ -25,12 +26,12 @@ export const variables = defineEnvVars({
 	},
 	AUTH_RATE_LIMIT: {
 		description:
-			'Set to `off` to disable rate limiting of logins and sign-ups, e.g. for e2e tests.',
-		schema: (value: string | undefined) => value !== 'off'
+			'Set to `false` to disable rate limiting of logins and sign-ups, e.g. for e2e tests.',
+		schema: (value: string | undefined) => parseFlag('AUTH_RATE_LIMIT', value, true)
 	},
 	AUTH_PASSWORD_LOGIN: {
 		description:
-			'Set to `off` to disable email and password login. Requires OIDC to be configured.',
+			'Set to `false` to disable email and password login. Requires OIDC to be configured.',
 		schema: optional
 	},
 	OIDC_ISSUER: {
@@ -46,7 +47,7 @@ export const variables = defineEnvVars({
 	},
 	OIDC_AUTO_LAUNCH: {
 		description:
-			'Set to `on` to skip the login page and go straight to the OIDC provider. Open `/login?autoLaunch=0` to get the login page.',
+			'Set to `true` to skip the login page and go straight to the OIDC provider. Open `/login?autoLaunch=0` to get the login page.',
 		schema: optional
 	},
 	OIDC_SCOPES: {

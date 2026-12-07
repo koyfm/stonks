@@ -1,3 +1,5 @@
+import { parseFlag } from '#lib/flag.ts';
+
 export interface AuthEnv {
 	OIDC_ISSUER?: string;
 	OIDC_CLIENT_ID?: string;
@@ -24,8 +26,6 @@ export interface AuthOptions {
 
 export const SSO_PROVIDER_ID = 'oidc';
 
-const isOn = (value: string | undefined) => value?.trim().toLowerCase() === 'on';
-
 const WELL_KNOWN = '/.well-known/openid-configuration';
 
 export function discoveryUrl(issuer: string) {
@@ -49,15 +49,15 @@ function parseSso(env: AuthEnv): SsoConfig | null {
 		clientId,
 		clientSecret,
 		scopes: (env.OIDC_SCOPES?.trim() || 'openid profile email').split(/[\s,]+/),
-		autoLaunch: isOn(env.OIDC_AUTO_LAUNCH)
+		autoLaunch: parseFlag('OIDC_AUTO_LAUNCH', env.OIDC_AUTO_LAUNCH, false)
 	};
 }
 
 export function parseAuthOptions(env: AuthEnv): AuthOptions {
 	const sso = parseSso(env);
-	const passwordLogin = env.AUTH_PASSWORD_LOGIN?.trim().toLowerCase() !== 'off';
+	const passwordLogin = parseFlag('AUTH_PASSWORD_LOGIN', env.AUTH_PASSWORD_LOGIN, true);
 	if (!passwordLogin && !sso)
-		throw new Error('AUTH_PASSWORD_LOGIN=off requires OIDC to be configured');
+		throw new Error('AUTH_PASSWORD_LOGIN=false requires OIDC to be configured');
 
 	return { sso, passwordLogin };
 }

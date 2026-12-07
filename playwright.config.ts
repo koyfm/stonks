@@ -34,7 +34,7 @@ export default defineConfig({
 				DATABASE_URL: process.env.E2E_DATABASE_URL,
 				ORIGIN: `http://localhost:${port}`,
 				BETTER_AUTH_SECRET: 'e2e-only-secret-that-is-long-enough-to-pass',
-				AUTH_RATE_LIMIT: 'off',
+				AUTH_RATE_LIMIT: 'false',
 				OIDC_ISSUER: `http://localhost:${oidcPort}`,
 				OIDC_CLIENT_ID: 'stonks-e2e',
 				OIDC_CLIENT_SECRET: 'stonks-e2e-secret',
