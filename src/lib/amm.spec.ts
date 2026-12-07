@@ -43,12 +43,12 @@ describe('amm', () => {
 	});
 
 	it('finds the most shares a budget can buy', () => {
-		expect(affordable(fresh, 'yes', 549)).toBe(9);
+		expect(affordable(fresh, 'yes', 549)).toBe(9.98);
 		expect(affordable(fresh, 'yes', 550)).toBe(10);
 		expect(affordable(fresh, 'yes', 1e300)).toBeGreaterThan(0);
 		expect(affordable(fresh, 'yes', Infinity)).toBeGreaterThan(0);
 		expect(affordable(fresh, 'yes', NaN)).toBe(0);
-		expect(affordable(fresh, 'yes', 50)).toBe(0);
+		expect(affordable(fresh, 'yes', 50)).toBe(0.99);
 	});
 
 	it('caps what a market can lose', () => {

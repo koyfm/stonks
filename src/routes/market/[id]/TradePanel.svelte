@@ -57,7 +57,7 @@
 				? buyCost(pool, outcome, traded)
 				: sellValue(pool, outcome, traded)
 	);
-	const headline = $derived(side === 'buy' ? traded * SHARE_PAYOUT : total);
+	const headline = $derived(side === 'buy' ? Math.round(traded * SHARE_PAYOUT) : total);
 
 	const problem = $derived.by(() => {
 		if (input <= 0) return null;
@@ -66,7 +66,7 @@
 				? `You only have ${count(owned)} ${outcomeLabel(outcome)} shares.`
 				: null;
 		if (balance !== null && input > balance) return `Not enough money. You have ${money(balance)}.`;
-		if (traded === 0) return 'That is not enough to buy a single share.';
+		if (traded === 0) return 'That amount is too small.';
 		return null;
 	});
 
@@ -75,11 +75,10 @@
 			.replace(',', '.')
 			.replace(/[^\d.]/g, '')
 			.match(/^\d*(\.\d{0,2})?/)![0];
-	const digits = (text: string) => text.replace(/\D/g, '');
 	const addAmount = (n: number) =>
 		(amountText = String(Math.round(((Number(amountText) || 0) + n) * 100) / 100));
 	const sellPart = (part: number) => {
-		const n = Math.floor(owned * part);
+		const n = Math.floor(owned * part * 100) / 100;
 		sharesText = n > 0 ? String(n) : '';
 	};
 </script>
@@ -207,7 +206,7 @@
 								aria-invalid={problem ? true : undefined}
 								bind:value={sharesText}
 								oninput={(e) =>
-									(sharesText = e.currentTarget.value = digits(e.currentTarget.value))}
+									(sharesText = e.currentTarget.value = decimal(e.currentTarget.value))}
 								class="col-start-1 row-start-1 w-0 min-w-full border-0 bg-transparent p-0 text-right [font-size:inherit] [font-weight:inherit] placeholder:text-faint focus:ring-0"
 							/>
 						{/if}

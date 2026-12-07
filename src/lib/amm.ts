@@ -34,19 +34,25 @@ export const sellValue = (pool: Pool, outcome: Outcome, shares: number) =>
 export const maxSubsidy = (liquidity: number) => Math.ceil(liquidity * Math.LN2 * SHARE_PAYOUT);
 
 const MAX_SHARES = 2 ** 40;
+const STEPS = 100;
+
+export const roundShares = (shares: number) => Math.round(shares * STEPS) / STEPS;
+export const isShareAmount = (shares: number) =>
+	Math.abs(shares * STEPS - Math.round(shares * STEPS)) < 1e-6;
 
 export function affordable(pool: Pool, outcome: Outcome, budget: number) {
 	if (!(budget > 0)) return 0;
+	const fits = (steps: number) => buyCost(pool, outcome, steps / STEPS) <= budget;
 	let lo = 0;
 	let hi = 1;
-	while (hi < MAX_SHARES && buyCost(pool, outcome, hi) <= budget) {
+	while (hi < MAX_SHARES && fits(hi)) {
 		lo = hi;
 		hi *= 2;
 	}
 	while (hi - lo > 1) {
 		const mid = Math.floor((lo + hi) / 2);
-		if (buyCost(pool, outcome, mid) <= budget) lo = mid;
+		if (fits(mid)) lo = mid;
 		else hi = mid;
 	}
-	return lo;
+	return lo / STEPS;
 }

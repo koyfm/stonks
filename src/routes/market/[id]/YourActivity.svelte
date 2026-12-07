@@ -29,11 +29,13 @@
 						<span
 							class={['font-semibold', market.outcome === p.outcome ? 'text-yes' : 'text-muted']}
 						>
-							{#if market.outcome === p.outcome}Won {money(p.shares * SHARE_PAYOUT)}{:else}Lost{/if}
+							{#if market.outcome === p.outcome}Won {money(
+									Math.round(p.shares * SHARE_PAYOUT)
+								)}{:else}Lost{/if}
 						</span>
 					{:else}
 						<span class="text-muted">
-							Pays {money(p.shares * SHARE_PAYOUT)} if {outcomeLabel(p.outcome)}
+							Pays {money(Math.round(p.shares * SHARE_PAYOUT))} if {outcomeLabel(p.outcome)}
 						</span>
 					{/if}
 				</div>

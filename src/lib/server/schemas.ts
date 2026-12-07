@@ -1,3 +1,4 @@
+import { isShareAmount } from '#lib/amm.ts';
 import { DEFAULT_SETTINGS, type SettingKey, type Settings } from '#lib/config.ts';
 import { settingFields } from '#lib/settings.ts';
 import * as v from 'valibot';
@@ -23,6 +24,15 @@ const money = (name: string) =>
 		v.transform(Math.round)
 	);
 
+const shareCount = v.pipe(
+	v.string(),
+	v.trim(),
+	v.nonEmpty('Enter a number of shares'),
+	v.toNumber('Shares must be a number'),
+	v.check((n) => Number.isFinite(n) && n > 0, 'Enter a number of shares'),
+	v.check(isShareAmount, 'Use at most 2 decimals for shares')
+);
+
 const outcome = v.picklist(['yes', 'no'], 'Choose Yes or No');
 
 export const TradeForm = v.intersect([
@@ -31,7 +41,7 @@ export const TradeForm = v.intersect([
 		'side',
 		[
 			v.object({ side: v.literal('buy'), amount: money('an amount') }),
-			v.object({ side: v.literal('sell'), shares: int('a number of shares') })
+			v.object({ side: v.literal('sell'), shares: shareCount })
 		],
 		'Choose buy or sell'
 	)

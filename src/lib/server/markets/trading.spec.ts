@@ -54,14 +54,11 @@ describe('trading', () => {
 	it('buys as many shares as a credit amount covers', () => {
 		const result = placeTrade(
 			db,
-			{ marketId: 'm', userId: alice, outcome: 'yes', side: 'buy', amount: 560 },
+			{ marketId: 'm', userId: alice, outcome: 'yes', side: 'buy', amount: 550 },
 			t0
 		);
 		expect(result).toEqual({ side: 'buy', shares: 10, credits: 550 });
 		expect(balance(alice)).toBe(settings.startingBalance - 550);
-		expect(() =>
-			placeTrade(db, { marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', amount: 30 }, t0)
-		).toThrow('not enough to buy a single share');
 		expect(() =>
 			placeTrade(db, { marketId: 'm', userId: bob, outcome: 'yes', side: 'buy', amount: 1001 }, t0)
 		).toThrow('Not enough money');
@@ -97,8 +94,8 @@ describe('trading', () => {
 	});
 
 	it('rejects bad input and trading after close', () => {
-		expect(() => trade_(alice, 'yes', 'buy', 0)).toThrow('whole number');
-		expect(() => trade_(alice, 'yes', 'buy', 1.5)).toThrow('whole number');
+		expect(() => trade_(alice, 'yes', 'buy', 0)).toThrow('at most 2 decimals');
+		expect(() => trade_(alice, 'yes', 'buy', 1.555)).toThrow('at most 2 decimals');
 		expect(() =>
 			placeTrade(
 				db,

@@ -12,10 +12,10 @@ test('buying shares shows the cost and moves the odds', async ({ user }) => {
 	await expect(bob.page.getByRole('button', { name: 'Yes 40.1¢' })).toBeVisible();
 	await bob.page.getByLabel('Amount').fill('1.30');
 	await expect(bob.page.locator('#trade-summary')).toContainText('To win');
-	await expect(bob.page.locator('#trade-summary')).toContainText('$3.00');
+	await expect(bob.page.locator('#trade-summary')).toContainText('$3.12');
 	await expect(bob.page.locator('#trade-summary')).toContainText('Avg. price 41.7¢');
 	await bob.page.getByRole('button', { name: 'Buy Yes' }).click();
-	await expect(bob.page.getByText('Bought 3 shares for $1.25')).toBeVisible();
+	await expect(bob.page.getByText('Bought 3.12 shares for $1.30')).toBeVisible();
 	await expect(bob.page.getByText('· avg. 41.7¢')).toBeVisible();
 
 	await bob.page.getByRole('link', { name: 'Portfolio' }).first().click();
@@ -49,7 +49,7 @@ test('you cannot buy more than you can afford', async ({ user }) => {
 	await expect(alice.page.getByRole('button', { name: 'Buy Yes' })).toBeDisabled();
 
 	await alice.page.getByLabel('Amount').fill('10');
-	await expect(alice.page.locator('#trade-summary')).toContainText('$17.00');
+	await expect(alice.page.locator('#trade-summary')).toContainText('$17.');
 	await alice.page.getByLabel('Amount').fill('');
 	await expect(alice.page.locator('#trade-summary')).toBeHidden();
 });

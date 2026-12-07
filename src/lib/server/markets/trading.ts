@@ -1,4 +1,12 @@
-import { affordable, buyCost, sellValue, yesChance, type Pool } from '#lib/amm.ts';
+import {
+	affordable,
+	buyCost,
+	isShareAmount,
+	roundShares,
+	sellValue,
+	yesChance,
+	type Pool
+} from '#lib/amm.ts';
 import { SHARE_PAYOUT } from '#lib/config.ts';
 import { and, eq, sql } from 'drizzle-orm';
 import { adjustBalance, getProfile, UserError } from '../accounts.ts';
@@ -56,11 +64,12 @@ export function placeTrade(db: Db, input: TradeInput, now: Date): TradeResult {
 					throw new UserError('Enter a valid amount');
 				if (input.amount > getProfile(tx, userId).balance) throw new UserError('Not enough money');
 				shares = affordable(pool, outcome, input.amount);
-				if (shares === 0) throw new UserError('That is not enough to buy a single share');
+				if (shares === 0) throw new UserError('That amount is too small');
 			} else {
 				shares = input.shares;
-				if (!Number.isInteger(shares) || shares <= 0)
-					throw new UserError('Enter a whole number of shares');
+				if (!isShareAmount(shares) || shares <= 0)
+					throw new UserError('Use at most 2 decimals for shares');
+				shares = roundShares(shares);
 			}
 			const held = getPosition(tx, marketId, userId, outcome);
 			let credits: number;
@@ -74,17 +83,17 @@ export function placeTrade(db: Db, input: TradeInput, now: Date): TradeResult {
 					.onConflictDoUpdate({
 						target: [position.marketId, position.userId, position.outcome],
 						set: {
-							shares: sql`${position.shares} + ${shares}`,
+							shares: sql`round(${position.shares} + ${shares}, 2)`,
 							cost: sql`${position.cost} + ${credits}`
 						}
 					})
 					.run();
 			} else {
-				if (held.shares < shares) throw new UserError('Not enough shares');
+				if (roundShares(held.shares) < shares) throw new UserError('Not enough shares');
 				credits = sellValue(pool, outcome, shares);
 				const costSold = Math.round((held.cost * shares) / held.shares);
 				tx.update(position)
-					.set({ shares: held.shares - shares, cost: held.cost - costSold })
+					.set({ shares: roundShares(held.shares - shares), cost: held.cost - costSold })
 					.where(
 						and(
 							eq(position.marketId, marketId),
@@ -97,7 +106,7 @@ export function placeTrade(db: Db, input: TradeInput, now: Date): TradeResult {
 			}
 
 			const delta = side === 'buy' ? shares : -shares;
-			const after = { ...pool, [outcome]: pool[outcome] + delta };
+			const after = { ...pool, [outcome]: roundShares(pool[outcome] + delta) };
 			tx.update(market)
 				.set({
 					yesShares: after.yes,
@@ -131,7 +140,8 @@ export function settleMarket(db: Db, marketId: string, outcome: Outcome, now: Da
 		.from(position)
 		.where(and(eq(position.marketId, marketId), eq(position.outcome, outcome)))
 		.all();
-	for (const p of winners) adjustBalance(db, p.userId, p.shares * SHARE_PAYOUT, 'payout', marketId);
+	for (const p of winners)
+		adjustBalance(db, p.userId, Math.round(p.shares * SHARE_PAYOUT), 'payout', marketId);
 
 	db.update(market)
 		.set({ status: 'resolved', outcome, resolvedAt: now })

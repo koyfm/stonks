@@ -20,7 +20,8 @@ describe('form schemas', () => {
 	it('rejects bad numbers with a readable message', () => {
 		const order = { outcome: 'yes', side: 'sell' };
 		expect(() => parse(TradeForm, { ...order, shares: '' })).toThrow('Enter a number of shares');
-		expect(() => parse(TradeForm, { ...order, shares: '1.5' })).toThrow('whole number');
+		expect(() => parse(TradeForm, { ...order, shares: '1.555' })).toThrow('at most 2 decimals');
+		expect(parse(TradeForm, { ...order, shares: '1.5' })).toMatchObject({ shares: 1.5 });
 		expect(() => parse(TradeForm, { ...order, shares: 'abc' })).toThrow(UserError);
 	});
 

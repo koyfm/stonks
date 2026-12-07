@@ -87,8 +87,8 @@ export const market = sqliteTable(
 		status: text('status', { enum: marketStatuses }).notNull().default('open'),
 		outcome: text('outcome', { enum: outcomes }),
 		resolvedAt: timestamp('resolved_at'),
-		yesShares: integer('yes_shares').notNull().default(0),
-		noShares: integer('no_shares').notNull().default(0),
+		yesShares: real('yes_shares').notNull().default(0),
+		noShares: real('no_shares').notNull().default(0),
 		liquidity: integer('liquidity').notNull().default(25),
 		volume: integer('volume').notNull().default(0),
 		hasImage: integer('has_image', { mode: 'boolean' }).notNull().default(false),
@@ -112,7 +112,7 @@ export const trade = sqliteTable(
 		userId: userRef('user_id'),
 		outcome: text('outcome', { enum: outcomes }).notNull(),
 		side: text('side', { enum: tradeSides }).notNull(),
-		shares: integer('shares').notNull(),
+		shares: real('shares').notNull(),
 		credits: integer('credits').notNull(),
 		yesPrice: real('yes_price').notNull(),
 		createdAt: createdAt()
@@ -131,7 +131,7 @@ export const position = sqliteTable(
 			.references(() => market.id, { onDelete: 'cascade' }),
 		userId: userRef('user_id'),
 		outcome: text('outcome', { enum: outcomes }).notNull(),
-		shares: integer('shares').notNull().default(0),
+		shares: real('shares').notNull().default(0),
 		cost: integer('cost').notNull().default(0)
 	},
 	(t) => [

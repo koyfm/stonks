@@ -64,6 +64,13 @@
       "when": 1796635854801,
       "tag": "0008_amm",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796642245234,
+      "tag": "0009_fractional_shares",
+      "breakpoints": true
     }
   ]
 }
