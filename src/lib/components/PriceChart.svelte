@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dateTime, percent, shortDate, time } from '#lib/format.ts';
 	import { priceWindow, ranges, type PricePoint, type Range } from '#lib/history.ts';
-	import { curveStepAfter } from 'd3-shape';
+	import { curveMonotoneX } from 'd3-shape';
 	import { Area, AreaChart, LinearGradient, Tooltip, type ChartState } from 'layerchart';
 	import type { Snippet } from 'svelte';
 
@@ -83,9 +83,9 @@
 						<LinearGradient class="from-accent/25 to-accent/0" vertical>
 							{#snippet children({ gradient })}
 								<Area
-									curve={curveStepAfter}
+									curve={curveMonotoneX}
 									fill={gradient}
-									line={{ class: 'stroke-accent stroke-2', curve: curveStepAfter }}
+									line={{ class: 'stroke-accent stroke-2', curve: curveMonotoneX }}
 								/>
 							{/snippet}
 						</LinearGradient>

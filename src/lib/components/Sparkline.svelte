@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { priceWindow, type PricePoint } from '#lib/history.ts';
-	import { curveStepAfter } from 'd3-shape';
+	import { curveMonotoneX } from 'd3-shape';
 	import { Area, AreaChart, LinearGradient } from 'layerchart';
 
 	let { history, end, current }: { history: PricePoint[]; end: Date; current?: number } = $props();
@@ -34,10 +34,10 @@
 				<LinearGradient class="from-accent/20 to-accent/0" vertical>
 					{#snippet children({ gradient })}
 						<Area
-							curve={curveStepAfter}
+							curve={curveMonotoneX}
 							y0={() => yDomain[0]}
 							fill={gradient}
-							line={{ class: 'stroke-accent stroke-[1.5]', curve: curveStepAfter }}
+							line={{ class: 'stroke-accent stroke-[1.5]', curve: curveMonotoneX }}
 						/>
 					{/snippet}
 				</LinearGradient>
