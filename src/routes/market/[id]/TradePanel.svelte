@@ -177,6 +177,7 @@
 								name="amount"
 								type="text"
 								inputmode="decimal"
+								maxlength="12"
 								autocomplete="off"
 								required
 								placeholder="0"
@@ -192,6 +193,7 @@
 								name="shares"
 								type="text"
 								inputmode="decimal"
+								maxlength="12"
 								autocomplete="off"
 								required
 								placeholder="0"
