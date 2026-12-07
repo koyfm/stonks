@@ -29,6 +29,19 @@
 
 	const points = $derived(priceWindow(history, { end, span: ranges[range], current }));
 
+	const yAxis = $derived.by(() => {
+		const prices = points.map((p) => p.price);
+		const low = Math.min(...prices);
+		const high = Math.max(...prices);
+		const pad = Math.max((high - low) * 0.2, 2);
+		const step = [1, 2, 5, 10, 25].find((s) => (high - low + 2 * pad) / s <= 4) ?? 25;
+		const min = Math.max(0, Math.floor((low - pad) / step) * step);
+		const max = Math.min(100, Math.ceil((high + pad) / step) * step);
+		const ticks = [];
+		for (let t = min + step; t < max; t += step) ticks.push(t);
+		return { domain: [min, max], ticks };
+	});
+
 	function tickFormat() {
 		const first = points[0];
 		const last = points.at(-1);
@@ -71,7 +84,7 @@
 					data={points}
 					x="t"
 					y="price"
-					yDomain={[0, 100]}
+					yDomain={yAxis.domain}
 					padding={{ top: 12, right: 36, bottom: 24, left: 0 }}
 					axis="x"
 					grid={false}
@@ -79,7 +92,7 @@
 					props={{ xAxis: { ticks: 4, format: tickFormat() } }}
 				>
 					{#snippet belowMarks({ context })}
-						{#each [25, 50, 75] as tick (tick)}
+						{#each yAxis.ticks as tick (tick)}
 							<line
 								x1={0}
 								x2={context.width}
@@ -104,6 +117,7 @@
 								<Area
 									curve={curveMonotoneX}
 									fill={gradient}
+									y0={() => yAxis.domain[0]}
 									line={{ class: 'stroke-accent stroke-2', curve: curveMonotoneX }}
 								/>
 							{/snippet}
